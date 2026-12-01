@@ -25,3 +25,6 @@ android/key.properties
 
 # Sorties de compilation Java
 **/target/
+
+# Fichiers temporaires du compilateur Kotlin
+**/.kotlin/
