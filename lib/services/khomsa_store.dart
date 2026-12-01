@@ -43,6 +43,7 @@ class KhomsaStore extends ChangeNotifier {
   bool get isAuthenticated => _token != null && _user != null;
   bool get isArtisan => _user?['role'] == 'ARTISAN';
   bool get isVisitor => _user?['role'] == 'VISITEUR';
+  bool get isAdmin => _user?['role'] == 'ADMIN';
   String? get accessToken => _token;
   Map<String, dynamic>? get currentUser =>
       _user == null ? null : Map.unmodifiable(_user!);

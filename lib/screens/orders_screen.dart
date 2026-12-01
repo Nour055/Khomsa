@@ -102,17 +102,35 @@ class _OrderCard extends StatelessWidget {
             const Divider(height: 24),
             ...items.map(
               (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        '${item['quantity']} × ${item['productName']}',
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${item['quantity']} × ${item['productName']}',
+                          ),
+                        ),
+                        Text(
+                          '${(item['lineTotal'] as num).toStringAsFixed(2)} TND',
+                        ),
+                      ],
+                    ),
+                    if (item['availabilityStatus'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          _availabilityLabel(
+                            item['availabilityStatus'] as String,
+                          ),
+                          style: const TextStyle(
+                            color: AppColors.mutedInk,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${(item['lineTotal'] as num).toStringAsFixed(2)} TND',
-                    ),
                   ],
                 ),
               ),
@@ -135,11 +153,19 @@ class _OrderCard extends StatelessWidget {
   }
 
   String _statusLabel(String status) => switch (status) {
-    'en_attente' => 'En attente',
-    'confirmee' => 'Confirmée',
-    'expediee' => 'Expédiée',
-    'livree' => 'Livrée',
+    'en_attente_artisans' => 'En attente des artisans',
+    'a_valider_admin' => 'À valider par Khomsa',
+    'article_indisponible' => 'Article indisponible',
+    'en_cours_livraison' => 'En cours de livraison',
+    'arrivee' => 'Arrivée',
     'annulee' => 'Annulée',
+    _ => status,
+  };
+
+  String _availabilityLabel(String status) => switch (status) {
+    'a_verifier' => 'Disponibilité à confirmer par l’artisan',
+    'disponible' => 'Article confirmé disponible',
+    'indisponible' => 'Article signalé indisponible',
     _ => status,
   };
 }

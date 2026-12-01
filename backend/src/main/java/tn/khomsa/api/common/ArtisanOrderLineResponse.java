@@ -12,5 +12,6 @@ public record ArtisanOrderLineResponse(
         String productName,
         int quantity,
         BigDecimal unitPrice,
-        BigDecimal lineTotal) {
+        BigDecimal lineTotal,
+        String availabilityStatus) {
 }

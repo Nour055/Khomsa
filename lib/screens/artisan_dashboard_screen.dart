@@ -38,6 +38,30 @@ class _ArtisanDashboardScreenState extends State<ArtisanDashboardScreen> {
     });
   }
 
+  Future<void> _updateAvailability(
+    int orderId,
+    int productId,
+    bool available,
+  ) async {
+    final token = _token;
+    if (token == null) return;
+    try {
+      await _api.setArtisanProductAvailability(
+        token,
+        orderId: orderId,
+        productId: productId,
+        available: available,
+      );
+      if (mounted) _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
   Future<void> _openProductForm() async {
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => const ArtisanProductFormScreen()),
@@ -66,7 +90,11 @@ class _ArtisanDashboardScreenState extends State<ArtisanDashboardScreen> {
               onRefresh: _reload,
               onAdd: _openProductForm,
             ),
-            _MyOrdersTab(future: _orders, onRefresh: _reload),
+            _MyOrdersTab(
+              future: _orders,
+              onRefresh: _reload,
+              onAvailabilityChange: _updateAvailability,
+            ),
           ],
         ),
       ),
@@ -147,9 +175,15 @@ class _MyProductsTab extends StatelessWidget {
 }
 
 class _MyOrdersTab extends StatelessWidget {
-  const _MyOrdersTab({required this.future, required this.onRefresh});
+  const _MyOrdersTab({
+    required this.future,
+    required this.onRefresh,
+    required this.onAvailabilityChange,
+  });
   final Future<List<Map<String, dynamic>>>? future;
   final VoidCallback onRefresh;
+  final Future<void> Function(int orderId, int productId, bool available)
+  onAvailabilityChange;
 
   @override
   Widget build(BuildContext context) {
@@ -224,17 +258,61 @@ class _MyOrdersTab extends StatelessWidget {
                       const Divider(height: 22),
                       ...orderLines.map(
                         (line) => Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  '${line['quantity']} × ${line['productName']}',
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${line['quantity']} × ${line['productName']}',
+                                    ),
+                                  ),
+                                  Text(
+                                    '${(line['lineTotal'] as num).toStringAsFixed(2)} TND',
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                _availability(
+                                  line['availabilityStatus'] as String? ?? '',
+                                ),
+                                style: const TextStyle(
+                                  color: AppColors.mutedInk,
+                                  fontSize: 12,
                                 ),
                               ),
-                              Text(
-                                '${(line['lineTotal'] as num).toStringAsFixed(2)} TND',
-                              ),
+                              if (first['status'] == 'en_attente_artisans' &&
+                                  line['availabilityStatus'] == 'a_verifier')
+                                Wrap(
+                                  spacing: 8,
+                                  children: [
+                                    TextButton.icon(
+                                      onPressed: () => onAvailabilityChange(
+                                        id,
+                                        (line['productId'] as num).toInt(),
+                                        true,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.check_circle_outline,
+                                      ),
+                                      label: const Text('Disponible'),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () => onAvailabilityChange(
+                                        id,
+                                        (line['productId'] as num).toInt(),
+                                        false,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline,
+                                      ),
+                                      label: const Text('Indisponible'),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),
@@ -260,8 +338,22 @@ class _MyOrdersTab extends StatelessWidget {
     );
   }
 
-  String _status(String status) =>
-      status == 'en_attente' ? 'En attente' : status;
+  String _status(String status) => switch (status) {
+    'en_attente_artisans' => 'En attente des artisans',
+    'a_valider_admin' => 'À valider par l’admin',
+    'article_indisponible' => 'Article indisponible',
+    'en_cours_livraison' => 'En cours de livraison',
+    'arrivee' => 'Arrivée',
+    'annulee' => 'Annulée',
+    _ => status,
+  };
+
+  String _availability(String status) => switch (status) {
+    'a_verifier' => 'À vérifier par ton atelier',
+    'disponible' => 'Disponible',
+    'indisponible' => 'Indisponible',
+    _ => status,
+  };
 }
 
 class _LoadError extends StatelessWidget {

@@ -8,6 +8,8 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -87,7 +89,8 @@ public class ArtisanController {
         return jdbc.query("""
                 SELECT o.id AS order_id, o.status, o.created_at,
                        u.full_name AS customer_name, u.email AS customer_email,
-                       oi.product_id, oi.product_name, oi.quantity, oi.unit_price
+                       oi.product_id, oi.product_name, oi.quantity, oi.unit_price,
+                       oi.availability_status
                 FROM order_items oi
                 JOIN orders o ON o.id = oi.order_id
                 JOIN users u ON u.id = o.user_id
@@ -102,8 +105,47 @@ public class ArtisanController {
                     rs.getTimestamp("created_at").toInstant().toString(),
                     rs.getString("customer_name"), rs.getString("customer_email"),
                     rs.getLong("product_id"), rs.getString("product_name"), quantity,
-                    unitPrice, unitPrice.multiply(java.math.BigDecimal.valueOf(quantity)));
+                    unitPrice, unitPrice.multiply(java.math.BigDecimal.valueOf(quantity)),
+                    rs.getString("availability_status"));
         }, artisanId);
+    }
+
+    @PatchMapping("/orders/{orderId}/products/{productId}/availability")
+    @Transactional
+    public void confirmAvailability(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            @PathVariable Long orderId,
+            @PathVariable Long productId,
+            @Valid @RequestBody ArtisanAvailabilityRequest request) {
+        Long artisanId = artisanId(token);
+        String availability = request.available() ? "disponible" : "indisponible";
+        int updated = jdbc.update("""
+                UPDATE order_items oi
+                JOIN orders o ON o.id = oi.order_id
+                SET oi.availability_status = ?
+                WHERE oi.order_id = ? AND oi.product_id = ? AND oi.artisan_id = ?
+                  AND o.status = 'en_attente_artisans'
+                """, availability, orderId, productId, artisanId);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cette ligne n’est pas à valider par ton atelier");
+        }
+        updateOrderStatus(orderId);
+    }
+
+    private void updateOrderStatus(Long orderId) {
+        Integer pending = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM order_items
+                WHERE order_id = ? AND availability_status = 'a_verifier'
+                """, Integer.class, orderId);
+        if (pending != 0) return;
+
+        Integer unavailable = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM order_items
+                WHERE order_id = ? AND availability_status = 'indisponible'
+                """, Integer.class, orderId);
+        jdbc.update("UPDATE orders SET status = ? WHERE id = ? AND status = 'en_attente_artisans'",
+                unavailable > 0 ? "article_indisponible" : "a_valider_admin", orderId);
     }
 
     private Long artisanId(String token) {

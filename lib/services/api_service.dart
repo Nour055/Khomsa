@@ -230,6 +230,49 @@ class ApiService {
           .map((row) => Map<String, dynamic>.from(row as Map))
           .toList();
 
+  Future<void> setArtisanProductAvailability(
+    String token, {
+    required int orderId,
+    required int productId,
+    required bool available,
+  }) async {
+    await _requestJson(
+      'PATCH',
+      '/api/artisan/orders/$orderId/products/$productId/availability',
+      token: token,
+      body: {'available': available},
+    );
+  }
+
+  Future<Map<String, dynamic>> getAdminDashboard(String token) async =>
+      Map<String, dynamic>.from(
+        await _requestJson('GET', '/api/admin/dashboard', token: token) as Map,
+      );
+
+  Future<void> approveAdminOrder(String token, int orderId) async {
+    await _requestJson(
+      'POST',
+      '/api/admin/orders/$orderId/approve',
+      token: token,
+    );
+  }
+
+  Future<void> markAdminOrderArrived(String token, int orderId) async {
+    await _requestJson(
+      'POST',
+      '/api/admin/orders/$orderId/arrived',
+      token: token,
+    );
+  }
+
+  Future<void> cancelAdminOrder(String token, int orderId) async {
+    await _requestJson(
+      'POST',
+      '/api/admin/orders/$orderId/cancel',
+      token: token,
+    );
+  }
+
   Future<dynamic> _requestJson(
     String method,
     String path, {

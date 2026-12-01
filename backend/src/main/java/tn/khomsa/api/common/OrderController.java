@@ -45,7 +45,7 @@ public class OrderController {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             var statement = connection.prepareStatement(
-                    "INSERT INTO orders (user_id, status, total) VALUES (?, 'en_attente', ?)",
+                    "INSERT INTO orders (user_id, status, total) VALUES (?, 'en_attente_artisans', ?)",
                     Statement.RETURN_GENERATED_KEYS);
             statement.setLong(1, userId);
             statement.setBigDecimal(2, total);
@@ -60,11 +60,18 @@ public class OrderController {
                     """, line.quantity(), line.product().id(), line.quantity());
             if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Le stock de « " + line.product().name() + " » vient de changer. Actualise ton panier");
+            Object artisanId = jdbc.queryForObject(
+                    "SELECT artisan_id FROM products WHERE id = ?", Object.class, line.product().id());
             jdbc.update("""
-                    INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price)
-                    VALUES (?, ?, ?, ?, ?)
-                    """, orderId, line.product().id(), line.product().name(), line.quantity(), line.product().price());
+                    INSERT INTO order_items (
+                        order_id, product_id, product_name, quantity, unit_price,
+                        artisan_id, availability_status
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, orderId, line.product().id(), line.product().name(), line.quantity(),
+                    line.product().price(), artisanId,
+                    artisanId == null ? "disponible" : "a_verifier");
         }
+        updateValidationStatus(orderId);
         jdbc.update("DELETE FROM cart_items WHERE user_id = ?", userId);
         return getOrder(userId, orderId);
     }
@@ -83,15 +90,26 @@ public class OrderController {
                 """, (rs, rowNum) -> new OrderResponse(rs.getLong("id"), rs.getString("status"),
                 rs.getBigDecimal("total"), rs.getTimestamp("created_at").toInstant().toString(),
                 jdbc.query("""
-                        SELECT product_id, product_name, quantity, unit_price
+                        SELECT product_id, product_name, quantity, unit_price, availability_status
                         FROM order_items WHERE order_id = ? ORDER BY id
                         """, (itemRs, itemRow) -> {
                             BigDecimal lineTotal = itemRs.getBigDecimal("unit_price")
                                     .multiply(BigDecimal.valueOf(itemRs.getInt("quantity")));
                             return new OrderItemResponse(itemRs.getLong("product_id"), itemRs.getString("product_name"),
-                                    itemRs.getInt("quantity"), itemRs.getBigDecimal("unit_price"), lineTotal);
+                                    itemRs.getInt("quantity"), itemRs.getBigDecimal("unit_price"), lineTotal,
+                                    itemRs.getString("availability_status"));
                         }, orderId)), orderId, userId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable");
         return rows.get(0);
+    }
+
+    private void updateValidationStatus(Long orderId) {
+        Integer pendingLines = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM order_items
+                WHERE order_id = ? AND availability_status = 'a_verifier'
+                """, Integer.class, orderId);
+        if (pendingLines == 0) {
+            jdbc.update("UPDATE orders SET status = 'a_valider_admin' WHERE id = ?", orderId);
+        }
     }
 }

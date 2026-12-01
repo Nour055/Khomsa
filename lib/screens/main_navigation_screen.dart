@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../models/governorate.dart';
 import '../models/product.dart';
+import '../providers/khomsa_store_scope.dart';
+import 'admin_dashboard_screen.dart';
 import 'cart_screen.dart';
 import 'explore_screen.dart';
 import 'favorites_screen.dart';
@@ -85,6 +87,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (KhomsaStoreScope.of(context).isAdmin) {
+      return const AdminDashboardScreen();
+    }
     return Scaffold(
       backgroundColor: AppColors.sand,
       body: IndexedStack(

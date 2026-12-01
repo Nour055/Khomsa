@@ -84,9 +84,11 @@ public class AuthService {
     public UserProfile requireRole(String authorization, String expectedRole) {
         UserProfile user = requireUser(authorization);
         if (!expectedRole.equals(user.role())) {
-            String message = expectedRole.equals("ARTISAN")
-                    ? "Cette fonction est réservée aux artisans"
-                    : "Cette fonction est réservée aux visiteurs";
+            String message = switch (expectedRole) {
+                case "ARTISAN" -> "Cette fonction est réservée aux artisans";
+                case "ADMIN" -> "Cette fonction est réservée à l’administration";
+                default -> "Cette fonction est réservée aux visiteurs";
+            };
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, message);
         }
         return user;

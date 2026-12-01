@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../models/governorate.dart';
 import '../services/api_service.dart';
 import '../widgets/api_state_message.dart';
+import '../widgets/tunisia_governorate_map.dart';
 
 class ExploreScreen extends StatefulWidget {
   final ValueChanged<Governorate> onGovernorateTap;
@@ -111,11 +112,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
             .where((item) => item.name.toLowerCase().contains(query))
             .toList();
         if (results.isEmpty) {
-          return const ApiStateMessage(
-            message: 'Aucun gouvernorat ne correspond à ta recherche.',
+          return Column(
+            children: [
+              TunisiaGovernorateMap(
+                governorates: snapshot.data!,
+                onTap: widget.onGovernorateTap,
+              ),
+              const SizedBox(height: 18),
+              const ApiStateMessage(
+                message: 'Aucun gouvernorat ne correspond à ta recherche.',
+              ),
+            ],
           );
         }
-        return Column(children: results.map(_governorateCard).toList());
+        return Column(
+          children: [
+            TunisiaGovernorateMap(
+              governorates: snapshot.data!,
+              onTap: widget.onGovernorateTap,
+            ),
+            const SizedBox(height: 20),
+            ...results.map(_governorateCard),
+          ],
+        );
       },
     );
   }
