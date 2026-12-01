@@ -1,2 +1,27 @@
-target/
+# Flutter et Dart
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+
+# Android et iOS locaux
+android/local.properties
+android/key.properties
+**/android/.gradle/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Runner/GeneratedPluginRegistrant.*
+
+# Variables locales et fichiers de cours
 .env
+.env.*
+!backend/.env.example
+/support de cours/
+
+# Sorties de compilation Java
+**/target/
