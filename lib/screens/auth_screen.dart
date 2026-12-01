@@ -14,16 +14,19 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
+  final _artisanLocation = TextEditingController();
   final _password = TextEditingController();
   bool _registering = false;
   bool _busy = false;
   bool _hidePassword = true;
+  String _role = 'VISITEUR';
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _phone.dispose();
+    _artisanLocation.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -39,6 +42,8 @@ class _AuthScreenState extends State<AuthScreen> {
           email: _email.text.trim(),
           password: _password.text,
           phone: _phone.text.trim(),
+          role: _role,
+          artisanLocation: _artisanLocation.text.trim(),
         );
       } else {
         await store.signIn(email: _email.text.trim(), password: _password.text);
@@ -78,6 +83,28 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 24),
                 if (_registering) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: _role,
+                    decoration: const InputDecoration(
+                      labelText: 'Type de compte',
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'VISITEUR',
+                        child: Text('Visiteur — découvrir et commander'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'ARTISAN',
+                        child: Text('Artisan — publier des articles'),
+                      ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (value) {
+                            if (value != null) setState(() => _role = value);
+                          },
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
@@ -100,6 +127,16 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 if (_registering) ...[
                   const SizedBox(height: 12),
+                  if (_role == 'ARTISAN') ...[
+                    TextFormField(
+                      controller: _artisanLocation,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Ville ou région de l’atelier (facultatif)',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   TextFormField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,

@@ -20,6 +20,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
   Widget build(BuildContext context) {
     final product = widget.product;
     final store = product == null ? null : KhomsaStoreScope.of(context);
+    if (store?.isArtisan == true) return const SizedBox.shrink();
     final isFavorite = product == null
         ? _temporaryFavorite
         : store!.isFavorite(product.id);

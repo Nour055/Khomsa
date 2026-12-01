@@ -28,6 +28,13 @@ Les articles du catalogue de démonstration présentent des savoir-faire et des 
 
 Une fois connecté, le panier et les favoris sont synchronisés avec l'API et MySQL. Le profil et l'historique des commandes sont également enregistrés dans la base distante.
 
+Deux rôles sont disponibles à l'inscription :
+
+- **Visiteur** : parcourt le catalogue, gère son panier et ses favoris, puis passe une commande de démonstration placée **en attente**.
+- **Artisan** : publie ses articles depuis son espace dédié et consulte les détails des commandes contenant ses articles.
+
+Les comptes existants sont considérés comme visiteurs par la migration V6.
+
 ## Vérifier Flutter
 
 ```powershell

@@ -41,6 +41,9 @@ class KhomsaStore extends ChangeNotifier {
 
   bool get isReady => _isReady;
   bool get isAuthenticated => _token != null && _user != null;
+  bool get isArtisan => _user?['role'] == 'ARTISAN';
+  bool get isVisitor => _user?['role'] == 'VISITEUR';
+  String? get accessToken => _token;
   Map<String, dynamic>? get currentUser =>
       _user == null ? null : Map.unmodifiable(_user!);
   String? get syncMessage => _syncMessage;
@@ -87,23 +90,40 @@ class KhomsaStore extends ChangeNotifier {
     required String email,
     required String password,
     String? phone,
+    required String role,
+    String? artisanLocation,
   }) async {
     final session = await _api.register(
       fullName: fullName,
       email: email,
       password: password,
       phone: phone,
+      role: role,
+      artisanLocation: artisanLocation,
     );
     await _activateSession(session);
   }
 
   Future<void> _activateSession(Map<String, dynamic> session) async {
-    final localCart = List<CartLine>.of(_cart.values);
-    final localFavorites = List<Product>.of(_favorites.values);
+    final user = Map<String, dynamic>.from(session['user'] as Map);
+    final artisanSession = user['role'] == 'ARTISAN';
+    final localCart = artisanSession
+        ? <CartLine>[]
+        : List<CartLine>.of(_cart.values);
+    final localFavorites = artisanSession
+        ? <Product>[]
+        : List<Product>.of(_favorites.values);
     _token = session['token'] as String;
-    _user = Map<String, dynamic>.from(session['user'] as Map);
+    _user = user;
     await _preferences?.setString(_tokenKey, _token!);
     await _preferences?.setString(_userKey, jsonEncode(_user));
+    if (isArtisan) {
+      _cart.clear();
+      _favorites.clear();
+      await _save();
+      notifyListeners();
+      return;
+    }
     await _refreshRemoteData();
 
     for (final line in localCart) {
@@ -154,6 +174,11 @@ class KhomsaStore extends ChangeNotifier {
   }
 
   Future<List<Map<String, dynamic>>> loadOrders() async {
+    if (!isVisitor) {
+      throw const ApiException(
+        'L’historique de commandes est réservé aux visiteurs.',
+      );
+    }
     final token = _requireToken();
     final rows = await _api.getOrders(token);
     _orders
@@ -164,6 +189,9 @@ class KhomsaStore extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> createOrder() async {
+    if (!isVisitor) {
+      throw const ApiException('Seul un compte visiteur peut passer commande.');
+    }
     final token = _requireToken();
     final order = await _api.createOrder(token);
     _cart.clear();
@@ -175,6 +203,7 @@ class KhomsaStore extends ChangeNotifier {
 
   Future<AddToCartResult> addToCart(Product product) async {
     if (!_isReady) return AddToCartResult.notReady;
+    if (isArtisan) return AddToCartResult.unavailable;
     if (!product.inStock) return AddToCartResult.unavailable;
     final currentQuantity = _cart[product.id]?.quantity ?? 0;
     if (currentQuantity >= product.stock) return AddToCartResult.quantityLimit;
@@ -183,7 +212,7 @@ class KhomsaStore extends ChangeNotifier {
     await _save();
     notifyListeners();
     final token = _token;
-    if (token != null) {
+    if (token != null && isVisitor) {
       final response = currentQuantity == 0
           ? await _api.addCartItem(token, product.id, 1)
           : await _api.updateCartItem(token, product.id, nextQuantity);
@@ -202,7 +231,7 @@ class KhomsaStore extends ChangeNotifier {
     _cart[productId] = CartLine(product: line.product, quantity: quantity);
     await _save();
     notifyListeners();
-    if (_token != null) {
+    if (_token != null && isVisitor) {
       _applyRemoteCart(await _api.updateCartItem(_token!, productId, quantity));
       await _save();
       notifyListeners();
@@ -214,7 +243,7 @@ class KhomsaStore extends ChangeNotifier {
     if (_cart.remove(productId) == null) return;
     await _save();
     notifyListeners();
-    if (_token != null) {
+    if (_token != null && isVisitor) {
       _applyRemoteCart(await _api.removeCartItem(_token!, productId));
       await _save();
       notifyListeners();
@@ -226,7 +255,7 @@ class KhomsaStore extends ChangeNotifier {
     _cart.clear();
     await _save();
     notifyListeners();
-    if (_token != null) {
+    if (_token != null && isVisitor) {
       _applyRemoteCart(await _api.clearCart(_token!));
       await _save();
       notifyListeners();
@@ -234,6 +263,7 @@ class KhomsaStore extends ChangeNotifier {
   }
 
   Future<bool> toggleFavorite(Product product) async {
+    if (isArtisan) return false;
     final adding = !_favorites.containsKey(product.id);
     if (adding) {
       _favorites[product.id] = product;
@@ -242,7 +272,7 @@ class KhomsaStore extends ChangeNotifier {
     }
     await _save();
     notifyListeners();
-    if (_token != null) {
+    if (_token != null && isVisitor) {
       final rows = adding
           ? await _api.addFavorite(_token!, product.id)
           : await _api.removeFavorite(_token!, product.id);
@@ -255,7 +285,7 @@ class KhomsaStore extends ChangeNotifier {
 
   Future<void> _refreshRemoteData() async {
     final token = _token;
-    if (token == null) return;
+    if (token == null || !isVisitor) return;
     final values = await Future.wait([
       _api.getCart(token),
       _api.getFavorites(token),

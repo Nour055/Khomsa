@@ -33,7 +33,7 @@ public class OrderController {
     @PostMapping
     @Transactional
     public OrderResponse createOrder(@RequestHeader(value = "Authorization", required = false) String token) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         List<CartItemResponse> cart = jdbc.query(CART_QUERY, (rs, rowNum) -> {
             ProductResponse product = ProductJdbcMapper.from(rs);
             int quantity = rs.getInt("quantity");
@@ -71,7 +71,7 @@ public class OrderController {
 
     @GetMapping
     public List<OrderResponse> getOrders(@RequestHeader(value = "Authorization", required = false) String token) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         List<Long> orderIds = jdbc.query("SELECT id FROM orders WHERE user_id = ? ORDER BY created_at DESC",
                 (rs, rowNum) -> rs.getLong("id"), userId);
         return orderIds.stream().map(id -> getOrder(userId, id)).toList();

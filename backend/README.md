@@ -8,7 +8,7 @@ API Spring Boot en Java 17, Maven, MySQL et Flyway pour l'application mobile Kho
 2. Définir `DB_URL`, `DB_USERNAME` et `DB_PASSWORD` dans l'environnement.
 3. Depuis ce dossier, lancer `mvn spring-boot:run`.
 
-Au démarrage, Flyway applique les migrations V1 à V5 : catalogue et gouvernorats, contenus de démonstration, profils/paniers/favoris/commandes, offres d'étude et sessions persistantes.
+Au démarrage, Flyway applique les migrations V1 à V6 : catalogue et gouvernorats, contenus de démonstration, profils/paniers/favoris/commandes, offres d'étude, sessions persistantes et rôles Visiteur/Artisan.
 
 Variables principales :
 
@@ -27,22 +27,24 @@ Routes publiques :
 - `GET /api/governorates` et `GET /api/governorates/{id}`
 - `GET /api/products` : recherche, filtres et tri
 - `GET /api/products/{id}`
-- `POST /api/auth/register` : `fullName`, `email`, `password`, `phone` facultatif
+- `POST /api/auth/register` : `fullName`, `email`, `password`, `phone` facultatif, `role` (`VISITEUR` par défaut ou `ARTISAN`), `artisanLocation` facultatif
 - `POST /api/auth/login` : `email`, `password`
 
 Routes compte — envoyer `Authorization: Bearer <token>` :
 
 - `GET /api/auth/me`, `PATCH /api/auth/me` : profil
 - `POST /api/auth/logout`
-- `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{productId}`
+- Routes visiteur : `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{productId}`
 - `DELETE /api/cart/items/{productId}`, `DELETE /api/cart`
 - `GET /api/favorites`, `POST /api/favorites`, `DELETE /api/favorites/{productId}`
 - `POST /api/orders` : crée une commande de démonstration à partir du panier
 - `GET /api/orders` : historique du compte
+- Routes artisan : `GET /api/artisan/products`, `POST /api/artisan/products` (création d’un article lié à son profil)
+- `GET /api/artisan/orders` : détails des lignes de commande qui contiennent ses articles, client et statut
 
 Les paramètres de recherche du catalogue sont `q`, `governorateId`, `categoryId`, `minPrice`, `maxPrice`, `available`, `sort`, `page` et `size`. Les tris possibles sont `newest`, `popular`, `price_asc` et `price_desc`.
 
-Les mots de passe sont hachés avec BCrypt. Les jetons de session aléatoires sont stockés sous forme de SHA-256 et expirent après 30 jours. Les routes de panier, favoris, profil et commandes vérifient le jeton du compte.
+Les mots de passe sont hachés avec BCrypt. Les jetons de session aléatoires sont stockés sous forme de SHA-256 et expirent après 30 jours. L’API refuse les routes de panier, favoris et commandes aux artisans, et réserve les routes de publication et de consultation des commandes aux artisans.
 
 ## Données de démonstration
 

@@ -44,15 +44,25 @@ class CartScreen extends StatelessWidget {
                   );
                   return;
                 }
+                if (!store.isVisitor) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'La commande est réservée aux comptes visiteurs.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
                 try {
                   final order = await store.createOrder();
                   if (!context.mounted) return;
                   showDialog<void>(
                     context: context,
                     builder: (dialogContext) => AlertDialog(
-                      title: const Text('Commande enregistrée'),
+                      title: const Text('Commande en attente'),
                       content: Text(
-                        'La commande n°${order['id']} a été ajoutée à ton historique. Il s’agit d’une simulation universitaire.',
+                        'La commande n°${order['id']} est dans la liste d’attente. Il s’agit d’une simulation universitaire.',
                       ),
                       actions: [
                         TextButton(

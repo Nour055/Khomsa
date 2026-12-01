@@ -22,6 +22,7 @@ class ProductDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final store = KhomsaStoreScope.of(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Détail du produit'),
@@ -188,14 +189,14 @@ class ProductDetailScreen extends StatelessWidget {
         minimum: const EdgeInsets.fromLTRB(20, 10, 20, 16),
         child: FilledButton.icon(
           icon: const Icon(Icons.shopping_bag_outlined),
-          label: const Text('Ajouter au panier'),
-          onPressed: !product.inStock
+          label: Text(
+            store.isArtisan ? 'Réservé aux visiteurs' : 'Ajouter au panier',
+          ),
+          onPressed: !product.inStock || store.isArtisan
               ? null
               : () async {
                   try {
-                    final result = await KhomsaStoreScope.of(
-                      context,
-                    ).addToCart(product);
+                    final result = await store.addToCart(product);
                     if (!context.mounted) return;
                     final message = switch (result) {
                       AddToCartResult.added => 'Produit ajouté au panier.',

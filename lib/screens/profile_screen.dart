@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/khomsa_store_scope.dart';
 import 'auth_screen.dart';
+import 'artisan_dashboard_screen.dart';
 import 'orders_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Connecte-toi pour retrouver ton panier, tes favoris et tes commandes sur ton compte.',
+                        'Crée un compte visiteur pour commander, ou un compte artisan pour publier tes créations.',
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 18),
@@ -74,13 +75,27 @@ class ProfileScreen extends StatelessWidget {
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.receipt_long_outlined),
-                        title: const Text('Historique des commandes'),
+                        title: Text(
+                          store.isArtisan
+                              ? 'Mes articles et mes commandes'
+                              : 'Historique des commandes',
+                        ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => const OrdersScreen(),
+                            builder: (_) => store.isArtisan
+                                ? const ArtisanDashboardScreen()
+                                : const OrdersScreen(),
                           ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        store.isArtisan ? 'Rôle : Artisan' : 'Rôle : Visiteur',
+                        style: const TextStyle(color: AppColors.mutedInk),
                       ),
                     ),
                     const SizedBox(height: 12),

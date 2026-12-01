@@ -6,6 +6,7 @@ import '../core/constants/app_constants.dart';
 import '../models/catalog_page.dart';
 import '../models/category.dart';
 import '../models/governorate.dart';
+import '../models/product.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -73,6 +74,8 @@ class ApiService {
     required String email,
     required String password,
     String? phone,
+    required String role,
+    String? artisanLocation,
   }) async => Map<String, dynamic>.from(
     await _requestJson(
           'POST',
@@ -82,6 +85,8 @@ class ApiService {
             'email': email,
             'password': password,
             'phone': phone,
+            'role': role,
+            'artisanLocation': artisanLocation,
           },
         )
         as Map,
@@ -197,6 +202,33 @@ class ApiService {
   Future<List<dynamic>> getOrders(String token) async => List<dynamic>.from(
     await _requestJson('GET', '/api/orders', token: token) as List,
   );
+
+  Future<List<Product>> getArtisanProducts(String token) async =>
+      (await _requestJson('GET', '/api/artisan/products', token: token)
+              as List<dynamic>)
+          .map((row) => Product.fromJson(Map<String, dynamic>.from(row as Map)))
+          .toList();
+
+  Future<Product> addArtisanProduct(
+    String token,
+    Map<String, dynamic> product,
+  ) async => Product.fromJson(
+    Map<String, dynamic>.from(
+      await _requestJson(
+            'POST',
+            '/api/artisan/products',
+            token: token,
+            body: product,
+          )
+          as Map,
+    ),
+  );
+
+  Future<List<Map<String, dynamic>>> getArtisanOrders(String token) async =>
+      (await _requestJson('GET', '/api/artisan/orders', token: token)
+              as List<dynamic>)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
 
   Future<dynamic> _requestJson(
     String method,

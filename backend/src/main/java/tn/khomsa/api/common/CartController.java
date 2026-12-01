@@ -35,14 +35,14 @@ public class CartController {
 
     @GetMapping
     public CartResponse getCart(@RequestHeader(value = "Authorization", required = false) String token) {
-        return cart(authService.requireUser(token).id());
+        return cart(authService.requireRole(token, "VISITEUR").id());
     }
 
     @PostMapping("/items")
     @Transactional
     public CartResponse addItem(@RequestHeader(value = "Authorization", required = false) String token,
             @Valid @RequestBody CartItemRequest request) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         ensurePurchasable(request.productId(), request.quantity());
         jdbc.update("""
                 INSERT INTO cart_items (user_id, product_id, quantity) VALUES (?, ?, ?)
@@ -56,7 +56,7 @@ public class CartController {
     @Transactional
     public CartResponse updateItem(@RequestHeader(value = "Authorization", required = false) String token,
             @PathVariable Long productId, @Valid @RequestBody QuantityRequest request) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         ensurePurchasable(productId, request.quantity());
         int updated = jdbc.update("UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ?",
                 request.quantity(), userId, productId);
@@ -67,14 +67,14 @@ public class CartController {
     @DeleteMapping("/items/{productId}")
     public CartResponse removeItem(@RequestHeader(value = "Authorization", required = false) String token,
             @PathVariable Long productId) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         jdbc.update("DELETE FROM cart_items WHERE user_id = ? AND product_id = ?", userId, productId);
         return cart(userId);
     }
 
     @DeleteMapping
     public CartResponse clearCart(@RequestHeader(value = "Authorization", required = false) String token) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         jdbc.update("DELETE FROM cart_items WHERE user_id = ?", userId);
         return cart(userId);
     }

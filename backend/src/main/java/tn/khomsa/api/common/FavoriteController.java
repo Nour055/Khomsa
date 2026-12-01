@@ -24,7 +24,7 @@ public class FavoriteController {
 
     @GetMapping
     public List<ProductResponse> getFavorites(@RequestHeader(value = "Authorization", required = false) String token) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         return jdbc.query("""
                 SELECT p.*, g.name AS governorate_name, c.name AS category_name
                 FROM favorites f JOIN products p ON p.id = f.product_id
@@ -37,7 +37,7 @@ public class FavoriteController {
     @PostMapping
     public List<ProductResponse> addFavorite(@RequestHeader(value = "Authorization", required = false) String token,
             @Valid @RequestBody ProductIdRequest request) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         Integer exists = jdbc.query("SELECT id FROM products WHERE id = ?", rs -> rs.next() ? rs.getInt(1) : null, request.productId());
         if (exists == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit introuvable");
         jdbc.update("INSERT IGNORE INTO favorites (user_id, product_id) VALUES (?, ?)", userId, request.productId());
@@ -47,7 +47,7 @@ public class FavoriteController {
     @DeleteMapping("/{productId}")
     public List<ProductResponse> removeFavorite(@RequestHeader(value = "Authorization", required = false) String token,
             @PathVariable Long productId) {
-        Long userId = authService.requireUser(token).id();
+        Long userId = authService.requireRole(token, "VISITEUR").id();
         jdbc.update("DELETE FROM favorites WHERE user_id = ? AND product_id = ?", userId, productId);
         return getFavorites(token);
     }
