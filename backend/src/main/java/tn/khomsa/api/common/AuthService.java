@@ -35,6 +35,10 @@ public class AuthService {
     public AuthSessionResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         String role = request.role() == null ? "VISITEUR" : request.role();
+        if (!role.equals("VISITEUR") && !role.equals("ARTISAN")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Choisis un rôle visiteur ou artisan");
+        }
         Long artisanId = role.equals("ARTISAN") ? createArtisan(request, email) : null;
         try {
             jdbc.update("""
@@ -86,7 +90,6 @@ public class AuthService {
         if (!expectedRole.equals(user.role())) {
             String message = switch (expectedRole) {
                 case "ARTISAN" -> "Cette fonction est réservée aux artisans";
-                case "ADMIN" -> "Cette fonction est réservée à l’administration";
                 default -> "Cette fonction est réservée aux visiteurs";
             };
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, message);

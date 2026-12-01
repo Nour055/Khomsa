@@ -339,8 +339,7 @@ class _MyOrdersTab extends StatelessWidget {
   }
 
   String _status(String status) => switch (status) {
-    'en_attente_artisans' => 'En attente des artisans',
-    'a_valider_admin' => 'À valider par l’admin',
+    'en_attente_artisans' => 'À confirmer par les ateliers',
     'article_indisponible' => 'Article indisponible',
     'en_cours_livraison' => 'En cours de livraison',
     'arrivee' => 'Arrivée',

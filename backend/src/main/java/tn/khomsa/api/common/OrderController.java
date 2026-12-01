@@ -9,6 +9,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -84,6 +85,44 @@ public class OrderController {
         return orderIds.stream().map(id -> getOrder(userId, id)).toList();
     }
 
+    @PostMapping("/{orderId}/received")
+    public void confirmReceived(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            @PathVariable Long orderId) {
+        Long userId = authService.requireRole(token, "VISITEUR").id();
+        int changed = jdbc.update("""
+                UPDATE orders SET status = 'arrivee'
+                WHERE id = ? AND user_id = ? AND status = 'en_cours_livraison'
+                """, orderId, userId);
+        if (changed == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Seule une commande en livraison peut être confirmée reçue");
+        }
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    @Transactional
+    public void cancelOrder(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            @PathVariable Long orderId) {
+        Long userId = authService.requireRole(token, "VISITEUR").id();
+        int changed = jdbc.update("""
+                UPDATE orders SET status = 'annulee'
+                WHERE id = ? AND user_id = ?
+                  AND status IN ('en_attente_artisans', 'article_indisponible')
+                """, orderId, userId);
+        if (changed == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cette commande ne peut plus être annulée");
+        }
+        jdbc.update("""
+                UPDATE products p
+                JOIN order_items oi ON oi.product_id = p.id
+                SET p.stock = p.stock + oi.quantity
+                WHERE oi.order_id = ?
+                """, orderId);
+    }
+
     private OrderResponse getOrder(Long userId, Long orderId) {
         List<OrderResponse> rows = jdbc.query("""
                 SELECT id, status, total, created_at FROM orders WHERE id = ? AND user_id = ?
@@ -109,7 +148,7 @@ public class OrderController {
                 WHERE order_id = ? AND availability_status = 'a_verifier'
                 """, Integer.class, orderId);
         if (pendingLines == 0) {
-            jdbc.update("UPDATE orders SET status = 'a_valider_admin' WHERE id = ?", orderId);
+            jdbc.update("UPDATE orders SET status = 'en_cours_livraison' WHERE id = ?", orderId);
         }
     }
 }

@@ -32,10 +32,10 @@ Une fois connecté, le panier et les favoris sont synchronisés avec l'API et My
 
 Deux rôles sont disponibles à l'inscription :
 
-- **Visiteur** : parcourt le catalogue, gère son panier et ses favoris, puis passe une commande de démonstration placée **en attente**.
-- **Artisan** : publie ses articles depuis son espace dédié et consulte les détails des commandes contenant ses articles.
+- **Visiteur** : parcourt le catalogue, gère son panier et ses favoris, puis passe une commande transmise aux artisans concernés.
+- **Artisan** : publie ses articles, consulte les commandes liées à ses créations et confirme leur disponibilité. Quand tous les artisans concernés confirment leurs articles, la commande passe automatiquement en livraison.
 
-Le rôle **Admin** n’est pas proposé à l’inscription publique. Il ouvre uniquement un tableau de bord avec les statistiques, la liste des comptes et les commandes. Les artisans confirment la disponibilité des articles ; l’admin approuve ensuite les commandes prêtes pour la livraison et peut seul indiquer leur arrivée. Voir `backend/README.md` pour promouvoir le premier compte admin depuis Railway.
+À la réception, le visiteur peut confirmer que sa commande est arrivée. Une commande encore en attente peut être annulée depuis son historique.
 
 Les comptes existants sont considérés comme visiteurs par la migration V6.
 

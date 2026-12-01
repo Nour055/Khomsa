@@ -92,10 +92,8 @@ class ProductDetailScreen extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(product.description),
               const SizedBox(height: 22),
-              _StoryCard(story: product.culturalStory),
+              _DescriptionCard(description: product.description),
               const SizedBox(height: 16),
               if (product.governorateId != null) ...[
                 const SizedBox(height: 24),
@@ -136,8 +134,7 @@ class ProductDetailScreen extends StatelessWidget {
           onPressed:
               !store.isReady ||
                   !product.inStock ||
-                  store.isArtisan ||
-                  store.isAdmin
+                  store.isArtisan
               ? null
               : () async {
                   if (!store.isAuthenticated) {
@@ -200,10 +197,10 @@ class ProductDetailScreen extends StatelessWidget {
   }
 }
 
-class _StoryCard extends StatelessWidget {
-  final String story;
+class _DescriptionCard extends StatelessWidget {
+  final String description;
 
-  const _StoryCard({required this.story});
+  const _DescriptionCard({required this.description});
 
   @override
   Widget build(BuildContext context) {
@@ -218,10 +215,10 @@ class _StoryCard extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.auto_stories_outlined, color: AppColors.olive),
+              Icon(Icons.description_outlined, color: AppColors.olive),
               SizedBox(width: 9),
               Text(
-                'L’histoire du savoir-faire',
+                'Description du produit',
                 style: TextStyle(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w700,
@@ -231,7 +228,7 @@ class _StoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            story,
+            description,
             style: const TextStyle(color: AppColors.ink, height: 1.5),
           ),
         ],

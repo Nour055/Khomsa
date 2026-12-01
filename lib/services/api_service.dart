@@ -244,33 +244,16 @@ class ApiService {
     );
   }
 
-  Future<Map<String, dynamic>> getAdminDashboard(String token) async =>
-      Map<String, dynamic>.from(
-        await _requestJson('GET', '/api/admin/dashboard', token: token) as Map,
-      );
-
-  Future<void> approveAdminOrder(String token, int orderId) async {
+  Future<void> confirmOrderReceived(String token, int orderId) async {
     await _requestJson(
       'POST',
-      '/api/admin/orders/$orderId/approve',
+      '/api/orders/$orderId/received',
       token: token,
     );
   }
 
-  Future<void> markAdminOrderArrived(String token, int orderId) async {
-    await _requestJson(
-      'POST',
-      '/api/admin/orders/$orderId/arrived',
-      token: token,
-    );
-  }
-
-  Future<void> cancelAdminOrder(String token, int orderId) async {
-    await _requestJson(
-      'POST',
-      '/api/admin/orders/$orderId/cancel',
-      token: token,
-    );
+  Future<void> cancelOrder(String token, int orderId) async {
+    await _requestJson('POST', '/api/orders/$orderId/cancel', token: token);
   }
 
   Future<dynamic> _requestJson(

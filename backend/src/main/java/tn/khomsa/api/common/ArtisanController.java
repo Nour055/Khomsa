@@ -145,7 +145,7 @@ public class ArtisanController {
                 WHERE order_id = ? AND availability_status = 'indisponible'
                 """, Integer.class, orderId);
         jdbc.update("UPDATE orders SET status = ? WHERE id = ? AND status = 'en_attente_artisans'",
-                unavailable > 0 ? "article_indisponible" : "a_valider_admin", orderId);
+                unavailable > 0 ? "article_indisponible" : "en_cours_livraison", orderId);
     }
 
     private Long artisanId(String token) {

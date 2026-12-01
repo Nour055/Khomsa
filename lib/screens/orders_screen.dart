@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../providers/khomsa_store_scope.dart';
+import '../services/api_service.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -11,17 +12,57 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
+  final _api = ApiService();
   Future<List<Map<String, dynamic>>>? _orders;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _orders ??= KhomsaStoreScope.of(context).loadOrders();
+  }
+
+  Future<void> _runOrderAction(int orderId, {required bool received}) async {
+    final store = KhomsaStoreScope.of(context);
+    final token = store.accessToken;
+    if (token == null) return;
+    try {
+      if (received) {
+        await _api.confirmOrderReceived(token, orderId);
+      } else {
+        await _api.cancelOrder(token, orderId);
+      }
+      if (!mounted) return;
+      setState(() => _orders = store.loadOrders());
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  Future<void> _confirmCancel(int orderId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Annuler la commande ?'),
+        content: const Text('Les quantités seront remises en stock.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Garder la commande'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Annuler'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await _runOrderAction(orderId, received: false);
+    }
   }
 
   @override
@@ -50,7 +91,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
             padding: const EdgeInsets.all(16),
             itemCount: orders.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _OrderCard(order: orders[index]),
+            itemBuilder: (context, index) {
+              final order = orders[index];
+              final orderId = (order['id'] as num).toInt();
+              return _OrderCard(
+                order: order,
+                onCancel: () => _confirmCancel(orderId),
+                onConfirmReceived: () =>
+                    _runOrderAction(orderId, received: true),
+              );
+            },
           );
         },
       ),
@@ -59,8 +109,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order});
+  const _OrderCard({
+    required this.order,
+    required this.onCancel,
+    required this.onConfirmReceived,
+  });
   final Map<String, dynamic> order;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirmReceived;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +202,30 @@ class _OrderCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (order['status'] == 'en_cours_livraison' ||
+                order['status'] == 'en_attente_artisans' ||
+                order['status'] == 'article_indisponible') ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (order['status'] == 'en_cours_livraison')
+                    FilledButton.tonalIcon(
+                      onPressed: onConfirmReceived,
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: const Text('Confirmer la réception'),
+                    ),
+                  if (order['status'] == 'en_attente_artisans' ||
+                      order['status'] == 'article_indisponible')
+                    TextButton.icon(
+                      onPressed: onCancel,
+                      icon: const Icon(Icons.cancel_outlined),
+                      label: const Text('Annuler la commande'),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -154,7 +234,6 @@ class _OrderCard extends StatelessWidget {
 
   String _statusLabel(String status) => switch (status) {
     'en_attente_artisans' => 'En attente des artisans',
-    'a_valider_admin' => 'À valider par Khomsa',
     'article_indisponible' => 'Article indisponible',
     'en_cours_livraison' => 'En cours de livraison',
     'arrivee' => 'Arrivée',

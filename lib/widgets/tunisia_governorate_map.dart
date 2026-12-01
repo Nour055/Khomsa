@@ -22,12 +22,37 @@ class TunisiaGovernorateMap extends StatefulWidget {
 }
 
 class _TunisiaGovernorateMapState extends State<TunisiaGovernorateMap> {
+  final TransformationController _transformationController =
+      TransformationController();
   late Future<List<_MapRegion>> _regions;
 
   @override
   void initState() {
     super.initState();
     _regions = _loadRegions();
+  }
+
+  @override
+  void dispose() {
+    _transformationController.dispose();
+    super.dispose();
+  }
+
+  void _zoom(double factor, Size viewport) {
+    final current = _transformationController.value;
+    final scale = current.getMaxScaleOnAxis();
+    final nextScale = (scale * factor).clamp(1.0, 4.0);
+    final ratio = nextScale / scale;
+    final translation = current.getTranslation();
+    final x = viewport.width / 2 * (1 - ratio) + translation.x * ratio;
+    final y = viewport.height / 2 * (1 - ratio) + translation.y * ratio;
+    _transformationController.value = Matrix4.identity()
+      ..translate(x, y)
+      ..scale(nextScale);
+  }
+
+  void _resetZoom() {
+    _transformationController.value = Matrix4.identity();
   }
 
   @override
@@ -61,23 +86,71 @@ class _TunisiaGovernorateMapState extends State<TunisiaGovernorateMap> {
                   border: Border.all(color: const Color(0xFFD7E3DF)),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (details) {
-                    final region = _regionAt(
-                      regions,
-                      details.localPosition,
-                      Size(width, width * 1.85),
-                    );
-                    if (region != null) widget.onTap(region.governorate);
-                  },
-                  child: CustomPaint(
-                    painter: _TunisiaMapPainter(regions),
-                    child: const SizedBox.expand(),
-                  ),
+                child: Stack(
+                  children: [
+                    InteractiveViewer(
+                      transformationController: _transformationController,
+                      minScale: 1,
+                      maxScale: 4,
+                      boundaryMargin: const EdgeInsets.all(40),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapUp: (details) {
+                          final region = _regionAt(
+                            regions,
+                            details.localPosition,
+                            Size(width, width * 1.85),
+                          );
+                          if (region != null) widget.onTap(region.governorate);
+                        },
+                        child: CustomPaint(
+                          painter: _TunisiaMapPainter(regions),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 10,
+                      bottom: 10,
+                      child: Column(
+                        children: [
+                          IconButton.filledTonal(
+                            tooltip: 'Zoom avant',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _zoom(
+                              1.3,
+                              Size(width, width * 1.85),
+                            ),
+                            icon: const Icon(Icons.add_rounded),
+                          ),
+                          IconButton.filledTonal(
+                            tooltip: 'Zoom arrière',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _zoom(
+                              1 / 1.3,
+                              Size(width, width * 1.85),
+                            ),
+                            icon: const Icon(Icons.remove_rounded),
+                          ),
+                          IconButton.filledTonal(
+                            tooltip: 'Réinitialiser le zoom',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _resetZoom,
+                            icon: const Icon(Icons.fit_screen_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 8),
+              const Text(
+                'Pince avec deux doigts ou utilise les boutons pour zoomer.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.mutedInk, fontSize: 10),
+              ),
+              const SizedBox(height: 3),
               const Text(
                 'Données cartographiques : OpenStreetMap · Map Tunisia (ODbL)',
                 textAlign: TextAlign.center,
