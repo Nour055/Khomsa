@@ -124,20 +124,15 @@ class _GovernorateDetailScreenState extends State<GovernorateDetailScreen> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              if (governorate.isDemo) ...[
-                const SizedBox(height: 8),
-                const Text(
-                  'Contenu de démonstration',
-                  style: TextStyle(color: Color(0xFFF0D5B2), fontSize: 12),
+              if ((governorate.culturalSummary ?? governorate.description ?? '')
+                  .trim()
+                  .isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  governorate.culturalSummary ?? governorate.description!,
+                  style: const TextStyle(color: Colors.white, height: 1.5),
                 ),
               ],
-              const SizedBox(height: 14),
-              Text(
-                governorate.culturalSummary ??
-                    governorate.description ??
-                    'La présentation culturelle de cette région sera ajoutée après vérification des sources.',
-                style: const TextStyle(color: Colors.white, height: 1.5),
-              ),
             ],
           ),
         );

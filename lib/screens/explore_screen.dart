@@ -174,16 +174,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (governorate.isDemo) ...[
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Fiche de démonstration à compléter',
-                          style: TextStyle(
-                            color: AppColors.mutedInk,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
