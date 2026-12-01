@@ -18,7 +18,14 @@ class CartLine {
   };
 }
 
-enum AddToCartResult { added, unavailable, quantityLimit, notReady }
+enum AddToCartResult {
+  added,
+  authenticationRequired,
+  visitorRequired,
+  unavailable,
+  quantityLimit,
+  notReady,
+}
 
 class KhomsaStore extends ChangeNotifier {
   static const _cartKey = 'khomsa_cart_v1';
@@ -204,7 +211,8 @@ class KhomsaStore extends ChangeNotifier {
 
   Future<AddToCartResult> addToCart(Product product) async {
     if (!_isReady) return AddToCartResult.notReady;
-    if (isArtisan) return AddToCartResult.unavailable;
+    if (!isAuthenticated) return AddToCartResult.authenticationRequired;
+    if (!isVisitor) return AddToCartResult.visitorRequired;
     if (!product.inStock) return AddToCartResult.unavailable;
     final currentQuantity = _cart[product.id]?.quantity ?? 0;
     if (currentQuantity >= product.stock) return AddToCartResult.quantityLimit;

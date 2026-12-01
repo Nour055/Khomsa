@@ -9,6 +9,7 @@ import '../services/api_service.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/product_image.dart';
 import '../widgets/product_grid.dart';
+import 'auth_screen.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Product product;
@@ -59,11 +60,6 @@ class ProductDetailScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (product.isDemo)
-                    const Chip(
-                      label: Text('Démonstration'),
-                      visualDensity: VisualDensity.compact,
-                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -80,21 +76,11 @@ class ProductDetailScreen extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Chip(
                   avatar: Icon(
-                    product.isDemo
-                        ? Icons.info_outline_rounded
-                        : product.inStock
+                    product.inStock
                         ? Icons.check_circle_outline_rounded
                         : Icons.remove_circle_outline_rounded,
                   ),
-                  label: Text(
-                    product.isDemo
-                        ? product.inStock
-                              ? 'Disponible — prix simulé'
-                              : 'Fiche de démonstration'
-                        : product.inStock
-                        ? 'Disponible'
-                        : 'Indisponible',
-                  ),
+                  label: Text(product.inStock ? 'Disponible' : 'Indisponible'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -111,51 +97,6 @@ class ProductDetailScreen extends StatelessWidget {
               const SizedBox(height: 22),
               _StoryCard(story: product.culturalStory),
               const SizedBox(height: 16),
-              if (product.culturalSourceUrl != null) ...[
-                const Text(
-                  'Source culturelle',
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SelectableText(
-                  product.culturalSourceUrl!,
-                  style: const TextStyle(
-                    color: AppColors.mutedInk,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 18),
-              ],
-              if (product.imageCredit != null) ...[
-                const Text(
-                  'Crédit photo',
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SelectableText(
-                  product.imageCredit!,
-                  style: const TextStyle(
-                    color: AppColors.mutedInk,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 18),
-              ],
-              if (product.isDemo)
-                const Text(
-                  'Fiche de projet universitaire : l’objet artisanal et son histoire sont documentés, mais le prix et le stock sont simulés. Aucune vente réelle n’est effectuée.',
-                  style: TextStyle(
-                    color: AppColors.mutedInk,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
               if (product.governorateId != null) ...[
                 const SizedBox(height: 24),
                 const Text(
@@ -192,14 +133,41 @@ class ProductDetailScreen extends StatelessWidget {
           label: Text(
             store.isArtisan ? 'Réservé aux visiteurs' : 'Ajouter au panier',
           ),
-          onPressed: !product.inStock || store.isArtisan
+          onPressed:
+              !store.isReady ||
+                  !product.inStock ||
+                  store.isArtisan ||
+                  store.isAdmin
               ? null
               : () async {
+                  if (!store.isAuthenticated) {
+                    final authenticated = await Navigator.of(context)
+                        .push<bool>(
+                          MaterialPageRoute<bool>(
+                            builder: (_) => const AuthScreen(),
+                          ),
+                        );
+                    if (!context.mounted || authenticated != true) return;
+                  }
+                  if (!store.isVisitor) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Le panier est réservé aux comptes visiteurs.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
                   try {
                     final result = await store.addToCart(product);
                     if (!context.mounted) return;
                     final message = switch (result) {
                       AddToCartResult.added => 'Produit ajouté au panier.',
+                      AddToCartResult.authenticationRequired =>
+                        'Connecte-toi pour ajouter ce produit.',
+                      AddToCartResult.visitorRequired =>
+                        'Le panier est réservé aux comptes visiteurs.',
                       AddToCartResult.unavailable =>
                         'Ce produit n’est pas disponible.',
                       AddToCartResult.quantityLimit =>

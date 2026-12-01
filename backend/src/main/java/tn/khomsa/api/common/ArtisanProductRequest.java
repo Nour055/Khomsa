@@ -13,7 +13,7 @@ public record ArtisanProductRequest(
         @NotBlank @Size(max = 180) String name,
         @NotBlank @Size(max = 2000) String description,
         @NotNull @DecimalMin("0.01") @Digits(integer = 8, fraction = 2) BigDecimal price,
-        @Size(max = 1000) String imageUrl,
+        @NotBlank @Size(max = 1_100_000) String imageUrl,
         @Size(max = 500) String imageCredit,
         @Size(max = 3000) String culturalStory,
         @Size(max = 1000) String culturalSourceUrl,

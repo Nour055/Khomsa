@@ -35,29 +35,6 @@ class ProductTile extends StatelessWidget {
                       child: FavoriteButton(product: product),
                     ),
                   ),
-                  if (product.isDemo)
-                    Positioned(
-                      left: 8,
-                      top: 9,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.paper,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'Démo',
-                          style: TextStyle(
-                            color: AppColors.terracotta,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),

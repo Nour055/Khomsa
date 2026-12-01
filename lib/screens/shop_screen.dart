@@ -106,20 +106,6 @@ class _ShopScreenState extends State<ShopScreen> {
     });
   }
 
-  void _clearFilters() {
-    setState(() {
-      _searchController.clear();
-      _minimumPriceController.clear();
-      _maximumPriceController.clear();
-      _categoryId = null;
-      _governorateId = null;
-      _onlyAvailable = false;
-      _sort = 'newest';
-      _page = 0;
-      _loadProducts();
-    });
-  }
-
   void _retry() {
     setState(() {
       _categories = _api.getCategories();
@@ -195,157 +181,333 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   Widget _buildFilters() {
-    return Card(
-      child: ExpansionTile(
-        leading: const Icon(Icons.tune_rounded, color: AppColors.ink),
-        title: const Text('Filtres et tri'),
-        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-        children: [
-          _buildCategoryDropdown(),
-          const SizedBox(height: 10),
-          _buildGovernorateDropdown(),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _minimumPriceController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(labelText: 'Prix minimum'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: _maximumPriceController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(labelText: 'Prix maximum'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          _buildSortDropdown(),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _onlyAvailable,
-            title: const Text('Afficher seulement les produits disponibles'),
-            onChanged: (value) =>
-                setState(() => _onlyAvailable = value ?? false),
-          ),
-          Row(
-            children: [
-              TextButton(
-                onPressed: _clearFilters,
-                child: const Text('Effacer'),
-              ),
-              const Spacer(),
-              FilledButton.icon(
-                onPressed: _applyFilters,
-                icon: const Icon(Icons.filter_alt_outlined),
-                label: const Text('Appliquer'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryDropdown() {
-    return FutureBuilder<List<Category>>(
-      future: _categories,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Text('Catégories indisponibles : ${snapshot.error}');
-        }
-        if (!snapshot.hasData) {
-          return const LinearProgressIndicator();
-        }
-        return DropdownButtonFormField<int?>(
-          key: ValueKey('category-$_categoryId'),
-          initialValue: _categoryId,
-          decoration: const InputDecoration(labelText: 'Catégorie'),
-          items: [
-            const DropdownMenuItem<int?>(
-              value: null,
-              child: Text('Toutes les catégories'),
-            ),
-            ...snapshot.data!.map(
-              (category) => DropdownMenuItem<int?>(
-                value: category.id,
-                child: Text(category.name),
-              ),
-            ),
-          ],
-          onChanged: (value) => setState(() => _categoryId = value),
-        );
-      },
-    );
-  }
-
-  Widget _buildGovernorateDropdown() {
-    return FutureBuilder<List<Governorate>>(
-      future: _governorates,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Text('Gouvernorats indisponibles : ${snapshot.error}');
-        }
-        if (!snapshot.hasData) {
-          return const LinearProgressIndicator();
-        }
-        return DropdownButtonFormField<int?>(
-          key: ValueKey('governorate-$_governorateId'),
-          initialValue: _governorateId,
-          decoration: const InputDecoration(labelText: 'Gouvernorat'),
-          items: [
-            const DropdownMenuItem<int?>(
-              value: null,
-              child: Text('Tous les gouvernorats'),
-            ),
-            ...snapshot.data!.map(
-              (governorate) => DropdownMenuItem<int?>(
-                value: governorate.id,
-                child: Text(governorate.name),
-              ),
-            ),
-          ],
-          onChanged: (value) => setState(() => _governorateId = value),
-        );
-      },
-    );
-  }
-
-  Widget _buildSortDropdown() {
-    const labels = {
+    final activeFilterCount = [
+      _categoryId,
+      _governorateId,
+      _minimumPriceController.text.isNotEmpty ? true : null,
+      _maximumPriceController.text.isNotEmpty ? true : null,
+      _onlyAvailable ? true : null,
+    ].where((value) => value != null).length;
+    const sortLabels = {
       'newest': 'Nouveautés',
       'popular': 'Popularité',
       'price_asc': 'Prix croissant',
       'price_desc': 'Prix décroissant',
     };
-    return DropdownButtonFormField<String>(
-      key: ValueKey('sort-$_sort'),
-      initialValue: _sort,
-      decoration: const InputDecoration(labelText: 'Trier par'),
-      items: labels.entries
-          .map(
-            (entry) =>
-                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-          )
-          .toList(),
-      onChanged: (value) {
-        if (value == null) return;
-        setState(() {
-          _sort = value;
-          _page = 0;
-          _loadProducts();
-        });
-      },
+
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: _showFilterSheet,
+            icon: const Icon(Icons.tune_rounded),
+            label: Text(
+              activeFilterCount == 0
+                  ? 'Filtrer'
+                  : 'Filtres · $activeFilterCount',
+            ),
+            style: OutlinedButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              side: const BorderSide(color: Color(0xFFD9CFBF)),
+              foregroundColor: AppColors.ink,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        PopupMenuButton<String>(
+          tooltip: 'Trier les produits',
+          initialValue: _sort,
+          onSelected: (value) {
+            setState(() {
+              _sort = value;
+              _page = 0;
+              _loadProducts();
+            });
+          },
+          itemBuilder: (context) => sortLabels.entries
+              .map(
+                (entry) => PopupMenuItem(
+                  value: entry.key,
+                  child: Row(
+                    children: [
+                      if (_sort == entry.key)
+                        const Icon(Icons.check_rounded, size: 18)
+                      else
+                        const SizedBox(width: 18),
+                      const SizedBox(width: 8),
+                      Text(entry.value),
+                    ],
+                  ),
+                ),
+              )
+              .toList(),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8E3D8),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.swap_vert_rounded, color: AppColors.ink),
+                const SizedBox(width: 6),
+                Text(sortLabels[_sort] ?? 'Trier'),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  Future<void> _showFilterSheet() async {
+    int? categoryId = _categoryId;
+    int? governorateId = _governorateId;
+    bool onlyAvailable = _onlyAvailable;
+    final minimumPrice = TextEditingController(
+      text: _minimumPriceController.text,
+    );
+    final maximumPrice = TextEditingController(
+      text: _maximumPriceController.text,
+    );
+
+    final apply = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => FractionallySizedBox(
+          heightFactor: 0.86,
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                10,
+                20,
+                16 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD4C9B8),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Affiner la sélection',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Choisis une région, une catégorie ou ton budget.',
+                      style: TextStyle(color: AppColors.mutedInk),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        FutureBuilder<List<Category>>(
+                          future: _categories,
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return const Text('Catégories indisponibles.');
+                            }
+                            if (!snapshot.hasData) {
+                              return const LinearProgressIndicator();
+                            }
+                            return DropdownButtonFormField<int?>(
+                              key: ValueKey('sheet-category-$categoryId'),
+                              initialValue: categoryId,
+                              decoration: const InputDecoration(
+                                labelText: 'Catégorie',
+                              ),
+                              items: [
+                                const DropdownMenuItem<int?>(
+                                  value: null,
+                                  child: Text('Toutes les catégories'),
+                                ),
+                                ...snapshot.data!.map(
+                                  (item) => DropdownMenuItem<int?>(
+                                    value: item.id,
+                                    child: Text(item.name),
+                                  ),
+                                ),
+                              ],
+                              onChanged: (value) =>
+                                  setSheetState(() => categoryId = value),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        FutureBuilder<List<Governorate>>(
+                          future: _governorates,
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return const Text('Régions indisponibles.');
+                            }
+                            if (!snapshot.hasData) {
+                              return const LinearProgressIndicator();
+                            }
+                            return DropdownButtonFormField<int?>(
+                              key: ValueKey('sheet-governorate-$governorateId'),
+                              initialValue: governorateId,
+                              decoration: const InputDecoration(
+                                labelText: 'Gouvernorat',
+                              ),
+                              items: [
+                                const DropdownMenuItem<int?>(
+                                  value: null,
+                                  child: Text('Tous les gouvernorats'),
+                                ),
+                                ...snapshot.data!.map(
+                                  (item) => DropdownMenuItem<int?>(
+                                    value: item.id,
+                                    child: Text(item.name),
+                                  ),
+                                ),
+                              ],
+                              onChanged: (value) =>
+                                  setSheetState(() => governorateId = value),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Budget (TND)',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: minimumPrice,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  hintText: 'Minimum',
+                                  prefixIcon: Icon(Icons.south_rounded),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextField(
+                                controller: maximumPrice,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  hintText: 'Maximum',
+                                  prefixIcon: Icon(Icons.north_rounded),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: onlyAvailable,
+                          title: const Text('Articles disponibles'),
+                          onChanged: (value) =>
+                              setSheetState(() => onlyAvailable = value),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => setSheetState(() {
+                          categoryId = null;
+                          governorateId = null;
+                          onlyAvailable = false;
+                          minimumPrice.clear();
+                          maximumPrice.clear();
+                        }),
+                        child: const Text('Réinitialiser'),
+                      ),
+                      const Spacer(),
+                      FilledButton.icon(
+                        onPressed: () {
+                          final minValue = _parsePrice(minimumPrice.text);
+                          final maxValue = _parsePrice(maximumPrice.text);
+                          final hasInvalidMin =
+                              minimumPrice.text.isNotEmpty && minValue == null;
+                          final hasInvalidMax =
+                              maximumPrice.text.isNotEmpty && maxValue == null;
+                          if (hasInvalidMin ||
+                              hasInvalidMax ||
+                              (minValue != null &&
+                                  maxValue != null &&
+                                  minValue > maxValue)) {
+                            ScaffoldMessenger.of(sheetContext).showSnackBar(
+                              const SnackBar(
+                                content: Text('Vérifie les montants saisis.'),
+                              ),
+                            );
+                            return;
+                          }
+                          _categoryId = categoryId;
+                          _governorateId = governorateId;
+                          _onlyAvailable = onlyAvailable;
+                          _minimumPriceController.text = minimumPrice.text;
+                          _maximumPriceController.text = maximumPrice.text;
+                          Navigator.pop(sheetContext, true);
+                        },
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('Voir les résultats'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    minimumPrice.dispose();
+    maximumPrice.dispose();
+    if (apply == true && mounted) {
+      setState(() {
+        _page = 0;
+        _loadProducts();
+      });
+    }
   }
 
   Widget _buildResults() {

@@ -48,20 +48,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  void _openFavorites() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FavoritesScreen(
-          onOpenProduct: _openProduct,
-          onContinueShopping: () {
-            Navigator.of(context).pop();
-            setState(() => _selectedIndex = 2);
-          },
-        ),
-      ),
-    );
-  }
-
   void _openGovernorate(Governorate governorate) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -97,11 +83,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         children: [
           HomeScreen(
             onExplore: () => setState(() => _selectedIndex = 1),
-            onOpenShop: () => _openShop(),
             onOpenCart: _openCart,
-            onOpenFavorites: _openFavorites,
-            onOpenCategory: (categoryId) => _openShop(categoryId: categoryId),
-            onOpenProduct: _openProduct,
           ),
           ExploreScreen(onGovernorateTap: _openGovernorate),
           ShopScreen(

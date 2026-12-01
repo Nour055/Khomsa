@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/category.dart';
 import '../models/governorate.dart';
@@ -20,14 +24,13 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
   final _description = TextEditingController();
   final _price = TextEditingController();
   final _stock = TextEditingController(text: '1');
-  final _imageUrl = TextEditingController();
-  final _imageCredit = TextEditingController();
+  final _imagePicker = ImagePicker();
   final _story = TextEditingController();
-  final _storySource = TextEditingController();
   late Future<List<Category>> _categories;
   late Future<List<Governorate>> _governorates;
   int? _categoryId;
   int? _governorateId;
+  XFile? _selectedImage;
   bool _available = true;
   bool _saving = false;
 
@@ -44,34 +47,38 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
     _description.dispose();
     _price.dispose();
     _stock.dispose();
-    _imageUrl.dispose();
-    _imageCredit.dispose();
     _story.dispose();
-    _storySource.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedImage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choisis une photo de l’article.')),
+      );
+      return;
+    }
     final token = KhomsaStoreScope.of(context).accessToken;
     if (token == null || _categoryId == null || _governorateId == null) return;
     setState(() => _saving = true);
     try {
+      final imageBytes = await _selectedImage!.readAsBytes();
+      if (imageBytes.length > 800000) {
+        throw Exception(
+          'La photo est trop volumineuse. Choisis une image plus légère.',
+        );
+      }
+      final mimeType = _selectedImage!.path.toLowerCase().endsWith('.png')
+          ? 'image/png'
+          : 'image/jpeg';
       await _api.addArtisanProduct(token, {
         'name': _name.text.trim(),
         'description': _description.text.trim(),
         'price': double.parse(_price.text.trim().replaceAll(',', '.')),
         'stock': int.parse(_stock.text.trim()),
-        'imageUrl': _imageUrl.text.trim().isEmpty
-            ? null
-            : _imageUrl.text.trim(),
-        'imageCredit': _imageCredit.text.trim().isEmpty
-            ? null
-            : _imageCredit.text.trim(),
+        'imageUrl': 'data:$mimeType;base64,${base64Encode(imageBytes)}',
         'culturalStory': _story.text.trim().isEmpty ? null : _story.text.trim(),
-        'culturalSourceUrl': _storySource.text.trim().isEmpty
-            ? null
-            : _storySource.text.trim(),
         'available': _available,
         'governorateId': _governorateId,
         'categoryId': _categoryId,
@@ -226,19 +233,7 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                                 : null,
                           ),
                           const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _imageUrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Lien de l’image (facultatif)',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _imageCredit,
-                            decoration: const InputDecoration(
-                              labelText: 'Crédit de l’image (facultatif)',
-                            ),
-                          ),
+                          _buildImagePicker(),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _story,
@@ -247,13 +242,6 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                             decoration: const InputDecoration(
                               labelText:
                                   'Histoire ou savoir-faire culturel (facultatif)',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _storySource,
-                            decoration: const InputDecoration(
-                              labelText: 'Source culturelle (facultatif)',
                             ),
                           ),
                           SwitchListTile(
@@ -286,6 +274,52 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _chooseImage() async {
+    try {
+      final image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 78,
+        maxWidth: 1200,
+      );
+      if (image != null && mounted) setState(() => _selectedImage = image);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Impossible d’ouvrir la galerie photo.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _buildImagePicker() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _saving ? null : _chooseImage,
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: Text(
+            _selectedImage == null ? 'Ajouter une photo' : 'Changer la photo',
+          ),
+        ),
+        if (_selectedImage != null) ...[
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.file(
+              File(_selectedImage!.path),
+              height: 180,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

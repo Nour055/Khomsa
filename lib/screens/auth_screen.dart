@@ -48,7 +48,7 @@ class _AuthScreenState extends State<AuthScreen> {
       } else {
         await store.signIn(email: _email.text.trim(), password: _password.text);
       }
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(

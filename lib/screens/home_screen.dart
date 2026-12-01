@@ -1,96 +1,41 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
-import '../models/catalog_page.dart';
-import '../models/category.dart';
-import '../models/product.dart';
 import '../providers/khomsa_store_scope.dart';
-import '../services/api_service.dart';
-import '../widgets/api_state_message.dart';
-import '../widgets/product_grid.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   final VoidCallback onExplore;
-  final VoidCallback onOpenShop;
   final VoidCallback onOpenCart;
-  final VoidCallback onOpenFavorites;
-  final ValueChanged<int> onOpenCategory;
-  final ValueChanged<Product> onOpenProduct;
 
   const HomeScreen({
     super.key,
     required this.onExplore,
-    required this.onOpenShop,
     required this.onOpenCart,
-    required this.onOpenFavorites,
-    required this.onOpenCategory,
-    required this.onOpenProduct,
   });
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  final _api = ApiService();
-  late Future<List<Category>> _categories;
-  late Future<CatalogPage> _featuredProducts;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadContent();
-  }
-
-  void _loadContent() {
-    _categories = _api.getCategories();
-    _featuredProducts = _api.getProducts(size: 4, sort: 'popular');
-  }
-
-  void _retry() {
-    setState(_loadContent);
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final store = KhomsaStoreScope.of(context);
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
+          constraints: const BoxConstraints(maxWidth: 900),
           child: CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    _buildBrandHeader(),
-                    const SizedBox(height: 22),
-                    _buildHero(),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                sliver: SliverList.list(
+                  children: [
+                    _buildHeader(context, store.articleCount),
+                    const SizedBox(height: 20),
+                    _buildCover(context),
+                    const SizedBox(height: 32),
+                    _buildManifesto(context),
+                    const SizedBox(height: 30),
+                    _buildChapters(context),
                     const SizedBox(height: 28),
-                    _SectionTitle(
-                      eyebrow: 'À EXPLORER',
-                      title: 'Un pays, 24 régions',
-                      trailing: TextButton(
-                        onPressed: widget.onExplore,
-                        child: const Text('Découvrir'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildCategoryShortcuts(),
-                    const SizedBox(height: 28),
-                    _SectionTitle(
-                      eyebrow: 'SÉLECTION KHOMSA',
-                      title: 'Des histoires à découvrir',
-                      trailing: TextButton(
-                        onPressed: widget.onOpenShop,
-                        child: const Text('La boutique'),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _buildFeaturedProducts(),
-                    const SizedBox(height: 24),
-                    _buildDemoNote(),
-                  ]),
+                    _buildInvitation(context),
+                  ],
                 ),
               ),
             ],
@@ -100,20 +45,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildBrandHeader() {
-    final store = KhomsaStoreScope.of(context);
+  Widget _buildHeader(BuildContext context, int articleCount) {
     return Row(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(18),
           child: Image.asset(
             'logo application.jpeg',
-            width: 52,
-            height: 52,
+            width: 48,
+            height: 48,
             fit: BoxFit.cover,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 11),
         const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,31 +67,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(
                   color: AppColors.ink,
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2.2,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
                 ),
               ),
-              SizedBox(height: 2),
               Text(
-                'Le patrimoine tunisien à portée de main',
+                'Carnet de patrimoine vivant',
                 style: TextStyle(color: AppColors.mutedInk, fontSize: 12),
               ),
             ],
           ),
         ),
-        IconButton(
-          tooltip: 'Mes favoris',
-          onPressed: widget.onOpenFavorites,
-          icon: const Icon(Icons.favorite_border),
-        ),
         Badge(
-          isLabelVisible: store.articleCount > 0,
-          label: Text(
-            store.articleCount > 99 ? '99+' : '${store.articleCount}',
-          ),
+          isLabelVisible: articleCount > 0,
+          label: Text(articleCount > 99 ? '99+' : '$articleCount'),
           child: IconButton.filledTonal(
             tooltip: 'Ouvrir mon panier',
-            onPressed: widget.onOpenCart,
+            onPressed: onOpenCart,
             icon: const Icon(Icons.shopping_bag_outlined),
           ),
         ),
@@ -155,85 +91,91 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHero() {
+  Widget _buildCover(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.ink, Color(0xFF245D6D)],
-          ),
-        ),
+      borderRadius: BorderRadius.circular(30),
+      child: SizedBox(
+        height: 430,
         child: Stack(
-          clipBehavior: Clip.hardEdge,
+          fit: StackFit.expand,
           children: [
-            Positioned(
-              right: -20,
-              top: -34,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    width: 18,
-                  ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF123B4A), Color(0xFF28616A)],
                 ),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'CULTURE · ARTISANAT · TRANSMISSION',
-                    style: TextStyle(
-                      color: Color(0xFFF0D5B2),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
+            const Positioned.fill(child: CustomPaint(painter: _TilePattern())),
+            Positioned(
+              right: -10,
+              top: 56,
+              child: Icon(
+                Icons.front_hand_rounded,
+                size: 190,
+                color: Colors.white.withValues(alpha: 0.10),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(25, 27, 25, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: const Text(
+                      'TUNISIE · GESTES · MÉMOIRE',
+                      style: TextStyle(
+                        color: Color(0xFFF0D5B2),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'La Tunisie\nse raconte\npar ses mains.',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w700,
-                    height: 1.08,
+                  const Spacer(),
+                  const Text(
+                    'Un héritage\nqui se touche.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 38,
+                      height: 1.07,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Explorez les savoir-faire et les objets qui font vivre notre patrimoine.',
-                  style: TextStyle(color: Color(0xFFE5ECE9), height: 1.45),
-                ),
-                const SizedBox(height: 20),
-                FilledButton.tonalIcon(
-                  onPressed: widget.onExplore,
-                  icon: const Icon(Icons.map_outlined, size: 18),
-                  label: const Text('Explorer les régions'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFF2E7D6),
-                    foregroundColor: AppColors.ink,
+                  const SizedBox(height: 13),
+                  const Text(
+                    'Des gestes patients, des matières vivantes, des histoires transmises de main en main.',
+                    style: TextStyle(
+                      color: Color(0xFFE8EFEC),
+                      height: 1.45,
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  FilledButton.tonalIcon(
+                    onPressed: onExplore,
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: const Text('Ouvrir le carnet'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFF4E9D8),
+                      foregroundColor: AppColors.ink,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -241,82 +183,173 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCategoryShortcuts() {
-    return FutureBuilder<List<Category>>(
-      future: _categories,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return ApiStateMessage(
-            message: snapshot.error.toString(),
-            onRetry: _retry,
-          );
-        }
-        if (!snapshot.hasData) {
-          return const LinearProgressIndicator();
-        }
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: snapshot.data!
-              .map(
-                (category) => ActionChip(
-                  avatar: const Icon(Icons.auto_awesome_outlined, size: 16),
-                  label: Text(category.name),
-                  onPressed: () => widget.onOpenCategory(category.id),
-                ),
-              )
-              .toList(),
-        );
-      },
+  Widget _buildManifesto(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'L’ESPRIT KHOMSA',
+          style: TextStyle(
+            color: AppColors.terracotta,
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.6,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Chaque création\ngarde une empreinte.',
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w800,
+            height: 1.12,
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Khomsa met en lumière celles et ceux qui font vivre les savoir-faire, et les histoires que leurs mains continuent d’écrire.',
+          style: TextStyle(color: AppColors.mutedInk, height: 1.55),
+        ),
+      ],
     );
   }
 
-  Widget _buildFeaturedProducts() {
-    return FutureBuilder<CatalogPage>(
-      future: _featuredProducts,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return ApiStateMessage(
-            message: snapshot.error.toString(),
-            onRetry: _retry,
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
-        final products = snapshot.data!.products;
-        if (products.isEmpty) {
-          return const ApiStateMessage(
-            message: 'Aucun produit n’est disponible pour le moment.',
-          );
-        }
-        return ProductGrid(
-          products: products,
-          onProductTap: widget.onOpenProduct,
-        );
-      },
+  Widget _buildChapters(BuildContext context) {
+    const chapters = [
+      _Chapter(
+        number: '01',
+        title: 'Le geste',
+        detail: 'Le temps et la précision d’une main qui connaît son métier.',
+        icon: Icons.back_hand_outlined,
+        color: Color(0xFFE8D7C2),
+      ),
+      _Chapter(
+        number: '02',
+        title: 'La matière',
+        detail:
+            'La terre, le fil et les couleurs deviennent une œuvre singulière.',
+        icon: Icons.grain_rounded,
+        color: Color(0xFFDCE4D3),
+      ),
+      _Chapter(
+        number: '03',
+        title: 'La mémoire',
+        detail: 'Un savoir-faire transmis, réinventé et prêt à voyager.',
+        icon: Icons.auto_stories_outlined,
+        color: Color(0xFFD7E6E8),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Un voyage en trois temps',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 14),
+        for (final chapter in chapters) ...[
+          _ChapterCard(chapter: chapter),
+          const SizedBox(height: 10),
+        ],
+      ],
     );
   }
 
-  Widget _buildDemoNote() {
+  Widget _buildInvitation(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFFE9E5D8),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
       ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: AppColors.olive),
-          SizedBox(width: 12),
-          Expanded(
+          const Icon(Icons.explore_outlined, color: AppColors.olive, size: 28),
+          const SizedBox(width: 14),
+          const Expanded(
             child: Text(
-              'Certains contenus sont des exemples de démonstration. Ils sont signalés dans leur fiche et ne représentent pas une offre réelle.',
-              style: TextStyle(color: AppColors.ink, height: 1.4, fontSize: 12),
+              'Prêt à commencer votre voyage ?',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          IconButton.filledTonal(
+            tooltip: 'Découvrir',
+            onPressed: onExplore,
+            icon: const Icon(Icons.arrow_forward_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Chapter {
+  final String number;
+  final String title;
+  final String detail;
+  final IconData icon;
+  final Color color;
+
+  const _Chapter({
+    required this.number,
+    required this.title,
+    required this.detail,
+    required this.icon,
+    required this.color,
+  });
+}
+
+class _ChapterCard extends StatelessWidget {
+  final _Chapter chapter;
+
+  const _ChapterCard({required this.chapter});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: chapter.color,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(chapter.icon, color: AppColors.ink),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${chapter.number} · ${chapter.title}',
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  chapter.detail,
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    height: 1.35,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -325,42 +358,29 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  final String eyebrow;
-  final String title;
-  final Widget? trailing;
-
-  const _SectionTitle({
-    required this.eyebrow,
-    required this.title,
-    this.trailing,
-  });
+class _TilePattern extends CustomPainter {
+  const _TilePattern();
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                eyebrow,
-                style: const TextStyle(
-                  color: AppColors.terracotta,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-            ],
-          ),
-        ),
-        ?trailing,
-      ],
-    );
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    const gap = 42.0;
+    for (double x = 16; x < size.width + gap; x += gap) {
+      for (double y = 16; y < size.height + gap; y += gap) {
+        final diamond = Path()
+          ..moveTo(x, y - 8)
+          ..lineTo(x + 8, y)
+          ..lineTo(x, y + 8)
+          ..lineTo(x - 8, y)
+          ..close();
+        canvas.drawPath(diamond, paint);
+      }
+    }
   }
+
+  @override
+  bool shouldRepaint(covariant _TilePattern oldDelegate) => false;
 }

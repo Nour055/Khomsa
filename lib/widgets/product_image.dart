@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
@@ -20,6 +22,20 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final imageUrl = product.thumbnail;
+    if (imageUrl != null && imageUrl.startsWith('data:image/')) {
+      try {
+        final imageBytes = base64Decode(imageUrl.split(',').last);
+        return Image.memory(
+          imageBytes,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => _placeholder(),
+        );
+      } on FormatException {
+        return _placeholder();
+      }
+    }
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -29,7 +45,7 @@ class ProductImage extends StatelessWidget {
           colors: [Color(0xFFF0E3D0), Color(0xFFE8D4BB)],
         ),
       ),
-      child: product.thumbnail == null || product.thumbnail!.isEmpty
+      child: imageUrl == null || imageUrl.isEmpty
           ? Center(
               child: Icon(
                 iconForCategory(product.category),
@@ -38,16 +54,27 @@ class ProductImage extends StatelessWidget {
               ),
             )
           : Image.network(
-              product.thumbnail!,
+              imageUrl,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Center(
-                child: Icon(
-                  iconForCategory(product.category),
-                  size: 48,
-                  color: AppColors.terracotta,
-                ),
-              ),
+              errorBuilder: (context, error, stackTrace) => _placeholder(),
             ),
     );
   }
+
+  Widget _placeholder() => Container(
+    width: double.infinity,
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFF0E3D0), Color(0xFFE8D4BB)],
+      ),
+    ),
+    alignment: Alignment.center,
+    child: Icon(
+      iconForCategory(product.category),
+      size: 48,
+      color: AppColors.terracotta,
+    ),
+  );
 }
