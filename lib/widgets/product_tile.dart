@@ -32,7 +32,7 @@ class ProductTile extends StatelessWidget {
                     child: Material(
                       color: AppColors.paper.withValues(alpha: 0.92),
                       shape: const CircleBorder(),
-                      child: const FavoriteButton(),
+                      child: FavoriteButton(product: product),
                     ),
                   ),
                   if (product.isDemo)

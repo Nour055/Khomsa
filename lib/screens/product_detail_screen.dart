@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../models/catalog_page.dart';
 import '../models/product.dart';
+import '../providers/khomsa_store_scope.dart';
+import '../services/khomsa_store.dart';
+import '../services/api_service.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/product_image.dart';
+import '../widgets/product_grid.dart';
 
 class ProductDetailScreen extends StatelessWidget {
   final Product product;
+  final VoidCallback onOpenCart;
 
-  const ProductDetailScreen({super.key, required this.product});
+  const ProductDetailScreen({
+    super.key,
+    required this.product,
+    required this.onOpenCart,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Détail du produit'),
-        actions: const [FavoriteButton()],
+        actions: [FavoriteButton(product: product)],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -60,6 +70,30 @@ class ProductDetailScreen extends StatelessWidget {
                 product.title,
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Chip(label: Text(product.category)),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Chip(
+                  avatar: Icon(
+                    product.isDemo
+                        ? Icons.info_outline_rounded
+                        : product.inStock
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.remove_circle_outline_rounded,
+                  ),
+                  label: Text(
+                    product.isDemo
+                        ? 'Fiche de démonstration'
+                        : product.inStock
+                        ? 'Disponible'
+                        : 'Indisponible',
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               Text(
                 product.formattedPrice,
@@ -74,6 +108,24 @@ class ProductDetailScreen extends StatelessWidget {
               const SizedBox(height: 22),
               _StoryCard(story: product.culturalStory),
               const SizedBox(height: 16),
+              if (product.culturalSourceUrl != null) ...[
+                const Text(
+                  'Source culturelle',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SelectableText(
+                  product.culturalSourceUrl!,
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
               if (product.isDemo)
                 const Text(
                   'Cette fiche est un exemple de démonstration. Le produit, son prix et son stock ne sont pas proposés à la vente.',
@@ -83,6 +135,31 @@ class ProductDetailScreen extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
+              if (product.governorateId != null) ...[
+                const SizedBox(height: 24),
+                const Text(
+                  'À découvrir dans la même région',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _SimilarProducts(
+                  product: product,
+                  onProductTap: (similar) {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ProductDetailScreen(
+                          product: similar,
+                          onOpenCart: onOpenCart,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -95,11 +172,27 @@ class ProductDetailScreen extends StatelessWidget {
           onPressed: product.isDemo || !product.inStock
               ? null
               : () {
+                  final result = KhomsaStoreScope.of(
+                    context,
+                  ).addToCart(product);
+                  final message = switch (result) {
+                    AddToCartResult.added => 'Produit ajouté au panier.',
+                    AddToCartResult.unavailable =>
+                      'Ce produit n’est pas disponible.',
+                    AddToCartResult.quantityLimit =>
+                      'La quantité en stock est déjà dans ton panier.',
+                    AddToCartResult.notReady =>
+                      'Le panier se prépare. Réessaie dans un instant.',
+                  };
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Le panier sera disponible dans une prochaine étape.',
-                      ),
+                    SnackBar(
+                      content: Text(message),
+                      action: result == AddToCartResult.added
+                          ? SnackBarAction(
+                              label: 'Voir mon panier',
+                              onPressed: onOpenCart,
+                            )
+                          : null,
                     ),
                   );
                 },
@@ -145,6 +238,49 @@ class _StoryCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SimilarProducts extends StatefulWidget {
+  final Product product;
+  final ValueChanged<Product> onProductTap;
+
+  const _SimilarProducts({required this.product, required this.onProductTap});
+
+  @override
+  State<_SimilarProducts> createState() => _SimilarProductsState();
+}
+
+class _SimilarProductsState extends State<_SimilarProducts> {
+  final _api = ApiService();
+  late Future<CatalogPage> _products;
+
+  @override
+  void initState() {
+    super.initState();
+    _products = _api.getProducts(
+      governorateId: widget.product.governorateId,
+      size: 4,
+      sort: 'popular',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<CatalogPage>(
+      future: _products,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const SizedBox.shrink();
+        final similar = snapshot.data!.products
+            .where((item) => item.id != widget.product.id)
+            .toList();
+        if (similar.isEmpty) return const SizedBox.shrink();
+        return ProductGrid(
+          products: similar,
+          onProductTap: widget.onProductTap,
+        );
+      },
     );
   }
 }

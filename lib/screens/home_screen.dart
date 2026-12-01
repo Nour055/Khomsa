@@ -1,124 +1,99 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
-import '../data/products_data.dart';
+import '../models/catalog_page.dart';
+import '../models/category.dart';
 import '../models/product.dart';
-import '../utils/catalog_utils.dart';
-import '../widgets/product_tile.dart';
-import 'product_detail_screen.dart';
+import '../providers/khomsa_store_scope.dart';
+import '../services/api_service.dart';
+import '../widgets/api_state_message.dart';
+import '../widgets/product_grid.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final VoidCallback onExplore;
+  final VoidCallback onOpenShop;
+  final VoidCallback onOpenCart;
+  final VoidCallback onOpenFavorites;
+  final ValueChanged<int> onOpenCategory;
+  final ValueChanged<Product> onOpenProduct;
+
+  const HomeScreen({
+    super.key,
+    required this.onExplore,
+    required this.onOpenShop,
+    required this.onOpenCart,
+    required this.onOpenFavorites,
+    required this.onOpenCategory,
+    required this.onOpenProduct,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _searchController = TextEditingController();
-  final _searchFocus = FocusNode();
-  final _catalogKey = GlobalKey();
-  String? _selectedCategory;
+  final _api = ApiService();
+  late Future<List<Category>> _categories;
+  late Future<CatalogPage> _featuredProducts;
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    _searchFocus.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _loadContent();
   }
 
-  List<Product> get _visibleProducts {
-    final search = _searchController.text.trim().toLowerCase();
-    return products.where((product) {
-      final matchesCategory =
-          _selectedCategory == null || product.category == _selectedCategory;
-      final matchesSearch =
-          search.isEmpty ||
-          product.title.toLowerCase().contains(search) ||
-          product.description.toLowerCase().contains(search) ||
-          product.origin.toLowerCase().contains(search);
-      return matchesCategory && matchesSearch;
-    }).toList();
+  void _loadContent() {
+    _categories = _api.getCategories();
+    _featuredProducts = _api.getProducts(size: 4, sort: 'popular');
   }
 
-  void _showCatalog() {
-    setState(() {
-      _searchController.clear();
-      _selectedCategory = null;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _catalogKey.currentContext;
-      if (target != null) {
-        Scrollable.ensureVisible(
-          target,
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    });
-  }
-
-  void _openProduct(BuildContext context, Product product) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProductDetailScreen(product: product),
-      ),
-    );
+  void _retry() {
+    setState(_loadContent);
   }
 
   @override
   Widget build(BuildContext context) {
-    final categoriesList = categories(products);
-    final visibleProducts = _visibleProducts;
-
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      _buildBrandHeader(),
-                      const SizedBox(height: 22),
-                      _buildHero(),
-                      const SizedBox(height: 28),
-                      _buildSearchField(),
-                      const SizedBox(height: 28),
-                      _SectionTitle(
-                        eyebrow: 'À VOTRE RYTHME',
-                        title: 'Chercher une inspiration',
-                        trailing: const Icon(Icons.tune_rounded),
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _buildBrandHeader(),
+                    const SizedBox(height: 22),
+                    _buildHero(),
+                    const SizedBox(height: 28),
+                    _SectionTitle(
+                      eyebrow: 'À EXPLORER',
+                      title: 'Un pays, 24 régions',
+                      trailing: TextButton(
+                        onPressed: widget.onExplore,
+                        child: const Text('Découvrir'),
                       ),
-                      const SizedBox(height: 12),
-                      _buildCategoryChips(categoriesList),
-                      const SizedBox(height: 30),
-                      KeyedSubtree(
-                        key: _catalogKey,
-                        child: _SectionTitle(
-                          eyebrow: 'SÉLECTION KHOMSA',
-                          title: 'Des histoires à découvrir',
-                          trailing: TextButton(
-                            onPressed: _showCatalog,
-                            child: const Text('Tout voir'),
-                          ),
-                        ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildCategoryShortcuts(),
+                    const SizedBox(height: 28),
+                    _SectionTitle(
+                      eyebrow: 'SÉLECTION KHOMSA',
+                      title: 'Des histoires à découvrir',
+                      trailing: TextButton(
+                        onPressed: widget.onOpenShop,
+                        child: const Text('La boutique'),
                       ),
-                      const SizedBox(height: 14),
-                      if (visibleProducts.isEmpty)
-                        const _EmptySearch()
-                      else
-                        _buildProductGrid(visibleProducts),
-                      const SizedBox(height: 24),
-                      _buildCulturalNote(),
-                    ]),
-                  ),
+                    ),
+                    const SizedBox(height: 14),
+                    _buildFeaturedProducts(),
+                    const SizedBox(height: 24),
+                    _buildDemoNote(),
+                  ]),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -126,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildBrandHeader() {
+    final store = KhomsaStoreScope.of(context);
     return Row(
       children: [
         ClipRRect(
@@ -159,167 +135,173 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        IconButton.filledTonal(
-          tooltip: 'Rechercher un produit',
-          onPressed: () => _searchFocus.requestFocus(),
-          icon: const Icon(Icons.search_rounded),
+        IconButton(
+          tooltip: 'Mes favoris',
+          onPressed: widget.onOpenFavorites,
+          icon: const Icon(Icons.favorite_border),
+        ),
+        Badge(
+          isLabelVisible: store.articleCount > 0,
+          label: Text(
+            store.articleCount > 99 ? '99+' : '${store.articleCount}',
+          ),
+          child: IconButton.filledTonal(
+            tooltip: 'Ouvrir mon panier',
+            onPressed: widget.onOpenCart,
+            icon: const Icon(Icons.shopping_bag_outlined),
+          ),
         ),
       ],
     );
   }
 
   Widget _buildHero() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.ink, Color(0xFF245D6D)],
-        ),
-      ),
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          Positioned(
-            right: -20,
-            top: -34,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  width: 18,
-                ),
-              ),
-            ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.ink, Color(0xFF245D6D)],
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 7,
-                ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              right: -20,
+              top: -34,
+              child: Container(
+                width: 150,
+                height: 150,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'CULTURE · ARTISANAT · TRANSMISSION',
-                  style: TextStyle(
-                    color: Color(0xFFF0D5B2),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    width: 18,
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              const Text(
-                'La Tunisie\nse raconte\npar ses mains.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
-                  height: 1.08,
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'CULTURE · ARTISANAT · TRANSMISSION',
+                    style: TextStyle(
+                      color: Color(0xFFF0D5B2),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Explorez les savoir-faire et les objets qui font vivre notre patrimoine.',
-                style: TextStyle(color: Color(0xFFE5ECE9), height: 1.45),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.tonalIcon(
-                onPressed: _showCatalog,
-                icon: const Icon(Icons.arrow_downward_rounded, size: 18),
-                label: const Text('Explorer la sélection'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFF2E7D6),
-                  foregroundColor: AppColors.ink,
+                const SizedBox(height: 18),
+                const Text(
+                  'La Tunisie\nse raconte\npar ses mains.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w700,
+                    height: 1.08,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(height: 12),
+                const Text(
+                  'Explorez les savoir-faire et les objets qui font vivre notre patrimoine.',
+                  style: TextStyle(color: Color(0xFFE5ECE9), height: 1.45),
+                ),
+                const SizedBox(height: 20),
+                FilledButton.tonalIcon(
+                  onPressed: widget.onExplore,
+                  icon: const Icon(Icons.map_outlined, size: 18),
+                  label: const Text('Explorer les régions'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFF2E7D6),
+                    foregroundColor: AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildSearchField() {
-    return TextField(
-      controller: _searchController,
-      focusNode: _searchFocus,
-      onChanged: (_) => setState(() {}),
-      textInputAction: TextInputAction.search,
-      decoration: const InputDecoration(
-        hintText: 'Un produit, une région, un savoir-faire…',
-        prefixIcon: Icon(Icons.search_rounded),
-      ),
-    );
-  }
-
-  Widget _buildCategoryChips(List<String> values) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _categoryChip('Tout', null),
-          for (final category in values) _categoryChip(category, category),
-        ],
-      ),
-    );
-  }
-
-  Widget _categoryChip(String label, String? value) {
-    final selected = _selectedCategory == value;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => setState(() => _selectedCategory = value),
-      ),
-    );
-  }
-
-  Widget _buildProductGrid(List<Product> visibleProducts) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 820
-            ? 4
-            : constraints.maxWidth >= 560
-            ? 3
-            : 2;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: visibleProducts.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.69,
-          ),
-          itemBuilder: (context, index) {
-            final product = visibleProducts[index];
-            return ProductTile(
-              product: product,
-              onTap: () => _openProduct(context, product),
-            );
-          },
+  Widget _buildCategoryShortcuts() {
+    return FutureBuilder<List<Category>>(
+      future: _categories,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ApiStateMessage(
+            message: snapshot.error.toString(),
+            onRetry: _retry,
+          );
+        }
+        if (!snapshot.hasData) {
+          return const LinearProgressIndicator();
+        }
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: snapshot.data!
+              .map(
+                (category) => ActionChip(
+                  avatar: const Icon(Icons.auto_awesome_outlined, size: 16),
+                  label: Text(category.name),
+                  onPressed: () => widget.onOpenCategory(category.id),
+                ),
+              )
+              .toList(),
         );
       },
     );
   }
 
-  Widget _buildCulturalNote() {
+  Widget _buildFeaturedProducts() {
+    return FutureBuilder<CatalogPage>(
+      future: _featuredProducts,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ApiStateMessage(
+            message: snapshot.error.toString(),
+            onRetry: _retry,
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final products = snapshot.data!.products;
+        if (products.isEmpty) {
+          return const ApiStateMessage(
+            message: 'Aucun produit n’est disponible pour le moment.',
+          );
+        }
+        return ProductGrid(
+          products: products,
+          onProductTap: widget.onOpenProduct,
+        );
+      },
+    );
+  }
+
+  Widget _buildDemoNote() {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -333,7 +315,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Les articles affichés ici sont des exemples de démonstration. Leur prix et leur stock ne correspondent pas à une offre réelle.',
+              'Certains contenus sont des exemples de démonstration. Ils sont signalés dans leur fiche et ne représentent pas une offre réelle.',
               style: TextStyle(color: AppColors.ink, height: 1.4, fontSize: 12),
             ),
           ),
@@ -377,22 +359,8 @@ class _SectionTitle extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) trailing!,
+        ?trailing,
       ],
-    );
-  }
-}
-
-class _EmptySearch extends StatelessWidget {
-  const _EmptySearch();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 28),
-      child: Center(
-        child: Text('Aucun produit ne correspond à cette recherche.'),
-      ),
     );
   }
 }

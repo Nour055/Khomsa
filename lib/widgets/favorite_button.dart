@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import '../models/product.dart';
+import '../providers/khomsa_store_scope.dart';
 
 class FavoriteButton extends StatefulWidget {
-  const FavoriteButton({super.key});
+  final Product? product;
+
+  const FavoriteButton({super.key, this.product});
 
   @override
   State<FavoriteButton> createState() => _FavoriteButtonState();
 }
 
 class _FavoriteButtonState extends State<FavoriteButton> {
-  bool isFavorite = false;
+  bool _temporaryFavorite = false;
 
   @override
   Widget build(BuildContext context) {
+    final product = widget.product;
+    final store = product == null ? null : KhomsaStoreScope.of(context);
+    final isFavorite = product == null
+        ? _temporaryFavorite
+        : store!.isFavorite(product.id);
+
     return IconButton(
       tooltip: isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
       icon: Icon(
@@ -21,9 +31,11 @@ class _FavoriteButtonState extends State<FavoriteButton> {
         color: isFavorite ? AppColors.terracotta : AppColors.mutedInk,
       ),
       onPressed: () {
-        setState(() {
-          isFavorite = !isFavorite;
-        });
+        if (product == null) {
+          setState(() => _temporaryFavorite = !_temporaryFavorite);
+        } else {
+          store!.toggleFavorite(product);
+        }
       },
     );
   }
