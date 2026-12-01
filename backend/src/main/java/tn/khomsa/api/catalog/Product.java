@@ -33,6 +33,9 @@ public class Product {
     @Column(name = "image_url", length = 1000)
     private String imageUrl;
 
+    @Column(name = "image_credit", length = 500)
+    private String imageCredit;
+
     @Column(name = "cultural_story", length = 3000)
     private String culturalStory;
 
@@ -83,6 +86,10 @@ public class Product {
 
     public String getImageUrl() {
         return imageUrl;
+    }
+
+    public String getImageCredit() {
+        return imageCredit;
     }
 
     public String getCulturalStory() {

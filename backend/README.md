@@ -1,41 +1,56 @@
-# Khomsa API
+# API Khomsa
 
-API Spring Boot pour Khomsa. Elle utilise Java 17, Maven, Spring Data JPA, Flyway et MySQL. Les contenus destinés aux utilisateurs sont rédigés en français ; les noms techniques des routes et des champs JSON restent en anglais pour suivre les conventions d'API.
+API Spring Boot en Java 17, Maven, MySQL et Flyway pour l'application mobile Khomsa.
 
 ## Démarrage local
 
-1. Créer une base MySQL nommée `khomsa_db`.
-2. Définir `DB_USERNAME` et `DB_PASSWORD` si les valeurs locales par défaut ne conviennent pas.
+1. Créer une base MySQL `khomsa_db`.
+2. Définir `DB_URL`, `DB_USERNAME` et `DB_PASSWORD` dans l'environnement.
 3. Depuis ce dossier, lancer `mvn spring-boot:run`.
 
-Flyway applique les migrations dans l'ordre au premier démarrage. Elles créent les tables, ajoutent les 24 gouvernorats et les catégories en français, puis préparent artisans, comptes, paniers, favoris et commandes. Les fiches culturelles incomplètes et les deux produits exemples sont explicitement signalés comme données de démonstration. Les produits exemples ne sont pas disponibles à la vente.
+Au démarrage, Flyway applique les migrations V1 à V5 : catalogue et gouvernorats, contenus de démonstration, profils/paniers/favoris/commandes, offres d'étude et sessions persistantes.
 
-## Variables de connexion
+Variables principales :
 
-- `DB_URL` : URL JDBC MySQL (par défaut, MySQL local sur le port 3306).
-- `DB_USERNAME` : utilisateur MySQL.
-- `DB_PASSWORD` : mot de passe MySQL.
-- `PORT` : port HTTP (Railway fournit cette variable au déploiement).
+- `DB_URL` : URL JDBC MySQL.
+- `DB_USERNAME` et `DB_PASSWORD` : compte MySQL de l'API.
+- `PORT` : port HTTP fourni par Railway.
 
-Ne jamais placer les identifiants Railway dans l'application Flutter ni les committer dans le dépôt.
+Ne pas placer les identifiants Railway dans Flutter ou dans un fichier commité. Le fichier `.env.example` est un modèle sans secret.
 
-## Routes disponibles
+## Routes
 
-- `GET /api/health` : vérifie que l'API répond.
-- `GET /api/categories` : liste les catégories.
-- `GET /api/governorates` : liste les gouvernorats enregistrés.
-- `GET /api/governorates/{id}` : détail d'un gouvernorat.
-- `GET /api/products` : catalogue paginé avec filtres facultatifs `q`, `governorateId`, `categoryId`, `minPrice`, `maxPrice`, `available`, `sort`, `page` et `size`.
+Routes publiques :
 
-Valeurs de `sort` : `newest`, `popular`, `price_asc`, `price_desc`.
+- `GET /api/health`
+- `GET /api/categories`
+- `GET /api/governorates` et `GET /api/governorates/{id}`
+- `GET /api/products` : recherche, filtres et tri
+- `GET /api/products/{id}`
+- `POST /api/auth/register` : `fullName`, `email`, `password`, `phone` facultatif
+- `POST /api/auth/login` : `email`, `password`
 
-Exemple : `/api/products?q=poterie&governorateId=1&available=true&sort=price_asc&page=0&size=20`. La réponse contient la liste `products` et les métadonnées de pagination.
+Routes compte — envoyer `Authorization: Bearer <token>` :
 
-Cette première version expose les routes de lecture du catalogue. Le schéma prépare les comptes, le panier, les favoris et les commandes ; leurs routes et leur logique seront développées dans les étapes dédiées.
+- `GET /api/auth/me`, `PATCH /api/auth/me` : profil
+- `POST /api/auth/logout`
+- `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{productId}`
+- `DELETE /api/cart/items/{productId}`, `DELETE /api/cart`
+- `GET /api/favorites`, `POST /api/favorites`, `DELETE /api/favorites/{productId}`
+- `POST /api/orders` : crée une commande de démonstration à partir du panier
+- `GET /api/orders` : historique du compte
 
-## Connexion à Railway
+Les paramètres de recherche du catalogue sont `q`, `governorateId`, `categoryId`, `minPrice`, `maxPrice`, `available`, `sort`, `page` et `size`. Les tris possibles sont `newest`, `popular`, `price_asc` et `price_desc`.
 
-Dans le même projet Railway, créez un service **MySQL** et un service pour ce backend à partir du dossier `backend`. Dans les variables du service backend, définissez :
+Les mots de passe sont hachés avec BCrypt. Les jetons de session aléatoires sont stockés sous forme de SHA-256 et expirent après 30 jours. Les routes de panier, favoris, profil et commandes vérifient le jeton du compte.
+
+## Données de démonstration
+
+Les fiches ajoutées s'appuient sur des objets, pratiques artisanales ou traditions culinaires documentés. Les prix et les stocks sont simulés pour les scénarios universitaires. Elles ne représentent pas l'inventaire d'un artisan et ne déclenchent ni paiement ni livraison. Les images sont attribuées selon leur licence ; le détail affiche la source culturelle et le crédit photo.
+
+## Déploiement Railway
+
+Dans le service backend, définir les variables de connexion à partir des variables Railway du service MySQL :
 
 ```text
 DB_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?serverTimezone=UTC
@@ -43,4 +58,4 @@ DB_USERNAME=${{MySQL.MYSQLUSER}}
 DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
 ```
 
-Remplacez `MySQL` dans les références par le nom exact du service de base si vous l'avez nommé autrement. Les variables de connexion restent dans Railway ; ne les mettez ni dans Flutter, ni dans un fichier versionné. La migration s'exécute au démarrage du backend. Railway documente [le service MySQL](https://docs.railway.com/databases/mysql) et [les références entre variables de services](https://docs.railway.com/variables/reference).
+Remplacer `MySQL` par le nom exact du service de base s'il diffère. Lors du déploiement du backend, Flyway ajoute les nouvelles migrations sans recréer les migrations déjà appliquées.

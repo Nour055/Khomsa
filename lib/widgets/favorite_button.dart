@@ -30,11 +30,19 @@ class _FavoriteButtonState extends State<FavoriteButton> {
         isFavorite ? Icons.favorite : Icons.favorite_border,
         color: isFavorite ? AppColors.terracotta : AppColors.mutedInk,
       ),
-      onPressed: () {
+      onPressed: () async {
         if (product == null) {
           setState(() => _temporaryFavorite = !_temporaryFavorite);
         } else {
-          store!.toggleFavorite(product);
+          try {
+            await store!.toggleFavorite(product);
+          } catch (error) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(error.toString())));
+            }
+          }
         }
       },
     );

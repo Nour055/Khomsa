@@ -87,7 +87,9 @@ class ProductDetailScreen extends StatelessWidget {
                   ),
                   label: Text(
                     product.isDemo
-                        ? 'Fiche de démonstration'
+                        ? product.inStock
+                              ? 'Disponible — prix simulé'
+                              : 'Fiche de démonstration'
                         : product.inStock
                         ? 'Disponible'
                         : 'Indisponible',
@@ -126,9 +128,27 @@ class ProductDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
               ],
+              if (product.imageCredit != null) ...[
+                const Text(
+                  'Crédit photo',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SelectableText(
+                  product.imageCredit!,
+                  style: const TextStyle(
+                    color: AppColors.mutedInk,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
               if (product.isDemo)
                 const Text(
-                  'Cette fiche est un exemple de démonstration. Le produit, son prix et son stock ne sont pas proposés à la vente.',
+                  'Fiche de projet universitaire : l’objet artisanal et son histoire sont documentés, mais le prix et le stock sont simulés. Aucune vente réelle n’est effectuée.',
                   style: TextStyle(
                     color: AppColors.mutedInk,
                     fontSize: 12,
@@ -169,32 +189,41 @@ class ProductDetailScreen extends StatelessWidget {
         child: FilledButton.icon(
           icon: const Icon(Icons.shopping_bag_outlined),
           label: const Text('Ajouter au panier'),
-          onPressed: product.isDemo || !product.inStock
+          onPressed: !product.inStock
               ? null
-              : () {
-                  final result = KhomsaStoreScope.of(
-                    context,
-                  ).addToCart(product);
-                  final message = switch (result) {
-                    AddToCartResult.added => 'Produit ajouté au panier.',
-                    AddToCartResult.unavailable =>
-                      'Ce produit n’est pas disponible.',
-                    AddToCartResult.quantityLimit =>
-                      'La quantité en stock est déjà dans ton panier.',
-                    AddToCartResult.notReady =>
-                      'Le panier se prépare. Réessaie dans un instant.',
-                  };
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(message),
-                      action: result == AddToCartResult.added
-                          ? SnackBarAction(
-                              label: 'Voir mon panier',
-                              onPressed: onOpenCart,
-                            )
-                          : null,
-                    ),
-                  );
+              : () async {
+                  try {
+                    final result = await KhomsaStoreScope.of(
+                      context,
+                    ).addToCart(product);
+                    if (!context.mounted) return;
+                    final message = switch (result) {
+                      AddToCartResult.added => 'Produit ajouté au panier.',
+                      AddToCartResult.unavailable =>
+                        'Ce produit n’est pas disponible.',
+                      AddToCartResult.quantityLimit =>
+                        'La quantité en stock est déjà dans ton panier.',
+                      AddToCartResult.notReady =>
+                        'Le panier se prépare. Réessaie dans un instant.',
+                    };
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(message),
+                        action: result == AddToCartResult.added
+                            ? SnackBarAction(
+                                label: 'Voir mon panier',
+                                onPressed: onOpenCart,
+                              )
+                            : null,
+                      ),
+                    );
+                  } catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                    }
+                  }
                 },
         ),
       ),

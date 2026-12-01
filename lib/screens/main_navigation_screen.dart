@@ -9,6 +9,7 @@ import 'favorites_screen.dart';
 import 'governorate_detail_screen.dart';
 import 'home_screen.dart';
 import 'product_detail_screen.dart';
+import 'profile_screen.dart';
 import 'shop_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
@@ -104,6 +105,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             initialCategoryId: _selectedCategoryId,
             onOpenProduct: _openProduct,
           ),
+          FavoritesScreen(
+            onOpenProduct: _openProduct,
+            onContinueShopping: () => setState(() => _selectedIndex = 2),
+          ),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -125,6 +131,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             icon: Icon(Icons.storefront_outlined),
             selectedIcon: Icon(Icons.storefront_rounded),
             label: 'Boutique',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.favorite_border_rounded),
+            selectedIcon: Icon(Icons.favorite_rounded),
+            label: 'Favoris',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profil',
           ),
         ],
       ),

@@ -26,8 +26,8 @@ void main() {
     final store = KhomsaStore();
     await store.load();
 
-    expect(store.addToCart(product), AddToCartResult.added);
-    expect(store.addToCart(product), AddToCartResult.added);
+    expect(await store.addToCart(product), AddToCartResult.added);
+    expect(await store.addToCart(product), AddToCartResult.added);
     expect(store.articleCount, 2);
     expect(store.cartTotal, 25.0);
 
@@ -38,24 +38,24 @@ void main() {
     final store = KhomsaStore();
     await store.load();
 
-    store.addToCart(product);
-    store.addToCart(product);
-    store.addToCart(product);
-    expect(store.addToCart(product), AddToCartResult.quantityLimit);
+    await store.addToCart(product);
+    await store.addToCart(product);
+    await store.addToCart(product);
+    expect(await store.addToCart(product), AddToCartResult.quantityLimit);
 
-    expect(store.changeQuantity(product.id, 2), isTrue);
-    expect(store.changeQuantity(product.id, 4), isFalse);
-    store.removeFromCart(product.id);
+    expect(await store.changeQuantity(product.id, 2), isTrue);
+    expect(await store.changeQuantity(product.id, 4), isFalse);
+    await store.removeFromCart(product.id);
     expect(store.articleCount, 0);
 
-    store.addToCart(product);
-    store.clearCart();
+    await store.addToCart(product);
+    await store.clearCart();
     expect(store.articleCount, 0);
 
     await store.flush();
   });
 
-  test('refuse un produit indisponible ou de démonstration', () async {
+  test('permet de tester une offre disponible de démonstration', () async {
     final store = KhomsaStore();
     await store.load();
     const demoProduct = Product(
@@ -69,15 +69,15 @@ void main() {
       available: true,
     );
 
-    expect(store.addToCart(demoProduct), AddToCartResult.unavailable);
-    expect(store.articleCount, 0);
+    expect(await store.addToCart(demoProduct), AddToCartResult.added);
+    expect(store.articleCount, 1);
   });
 
   test('conserve panier et favoris après rechargement', () async {
     final firstStore = KhomsaStore();
     await firstStore.load();
-    firstStore.addToCart(product);
-    firstStore.toggleFavorite(product);
+    await firstStore.addToCart(product);
+    await firstStore.toggleFavorite(product);
     await firstStore.flush();
 
     final nextStore = KhomsaStore();
@@ -86,7 +86,7 @@ void main() {
     expect(nextStore.articleCount, 1);
     expect(nextStore.cartItems.single.product.title, product.title);
     expect(nextStore.isFavorite(product.id), isTrue);
-    expect(nextStore.toggleFavorite(product), isFalse);
+    expect(await nextStore.toggleFavorite(product), isFalse);
     expect(nextStore.isFavorite(product.id), isFalse);
     await nextStore.flush();
   });

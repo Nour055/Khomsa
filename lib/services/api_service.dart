@@ -9,19 +9,17 @@ import '../models/governorate.dart';
 
 class ApiException implements Exception {
   final String message;
-
   const ApiException(this.message);
-
   @override
   String toString() => message;
 }
 
 class ApiService {
   final Uri _baseUri;
-
   ApiService({Uri? baseUri}) : _baseUri = baseUri ?? Uri.parse(apiBaseUrl);
+
   Future<List<Category>> getCategories() async {
-    final json = await _getJson('/api/categories');
+    final json = await _requestJson('GET', '/api/categories');
     return (json as List<dynamic>)
         .map(
           (item) => Category.fromJson(Map<String, dynamic>.from(item as Map)),
@@ -30,7 +28,7 @@ class ApiService {
   }
 
   Future<List<Governorate>> getGovernorates() async {
-    final json = await _getJson('/api/governorates');
+    final json = await _requestJson('GET', '/api/governorates');
     return (json as List<dynamic>)
         .map(
           (item) =>
@@ -40,7 +38,7 @@ class ApiService {
   }
 
   Future<Governorate> getGovernorate(int id) async {
-    final json = await _getJson('/api/governorates/$id');
+    final json = await _requestJson('GET', '/api/governorates/$id');
     return Governorate.fromJson(Map<String, dynamic>.from(json as Map));
   }
 
@@ -66,35 +64,177 @@ class ApiService {
       if (maximumPrice != null) 'maxPrice': '$maximumPrice',
       if (available != null) 'available': '$available',
     };
-    final json = await _getJson('/api/products', query: query);
+    final json = await _requestJson('GET', '/api/products', query: query);
     return CatalogPage.fromJson(Map<String, dynamic>.from(json as Map));
   }
 
-  Future<dynamic> _getJson(String path, {Map<String, String>? query}) async {
+  Future<Map<String, dynamic>> register({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+  }) async => Map<String, dynamic>.from(
+    await _requestJson(
+          'POST',
+          '/api/auth/register',
+          body: {
+            'fullName': fullName,
+            'email': email,
+            'password': password,
+            'phone': phone,
+          },
+        )
+        as Map,
+  );
+
+  Future<Map<String, dynamic>> login({
+    required String email,
+    required String password,
+  }) async => Map<String, dynamic>.from(
+    await _requestJson(
+          'POST',
+          '/api/auth/login',
+          body: {'email': email, 'password': password},
+        )
+        as Map,
+  );
+
+  Future<Map<String, dynamic>> getProfile(String token) async =>
+      Map<String, dynamic>.from(
+        await _requestJson('GET', '/api/auth/me', token: token) as Map,
+      );
+
+  Future<Map<String, dynamic>> updateProfile(
+    String token, {
+    required String fullName,
+    String? phone,
+  }) async => Map<String, dynamic>.from(
+    await _requestJson(
+          'PATCH',
+          '/api/auth/me',
+          token: token,
+          body: {'fullName': fullName, 'phone': phone},
+        )
+        as Map,
+  );
+
+  Future<void> logout(String token) async {
+    await _requestJson('POST', '/api/auth/logout', token: token);
+  }
+
+  Future<Map<String, dynamic>> getCart(String token) async =>
+      Map<String, dynamic>.from(
+        await _requestJson('GET', '/api/cart', token: token) as Map,
+      );
+
+  Future<Map<String, dynamic>> addCartItem(
+    String token,
+    int productId,
+    int quantity,
+  ) async => Map<String, dynamic>.from(
+    await _requestJson(
+          'POST',
+          '/api/cart/items',
+          token: token,
+          body: {'productId': productId, 'quantity': quantity},
+        )
+        as Map,
+  );
+
+  Future<Map<String, dynamic>> updateCartItem(
+    String token,
+    int productId,
+    int quantity,
+  ) async => Map<String, dynamic>.from(
+    await _requestJson(
+          'PATCH',
+          '/api/cart/items/$productId',
+          token: token,
+          body: {'quantity': quantity},
+        )
+        as Map,
+  );
+
+  Future<Map<String, dynamic>> removeCartItem(
+    String token,
+    int productId,
+  ) async => Map<String, dynamic>.from(
+    await _requestJson('DELETE', '/api/cart/items/$productId', token: token)
+        as Map,
+  );
+
+  Future<Map<String, dynamic>> clearCart(String token) async =>
+      Map<String, dynamic>.from(
+        await _requestJson('DELETE', '/api/cart', token: token) as Map,
+      );
+
+  Future<List<dynamic>> getFavorites(String token) async => List<dynamic>.from(
+    await _requestJson('GET', '/api/favorites', token: token) as List,
+  );
+
+  Future<List<dynamic>> addFavorite(String token, int productId) async =>
+      List<dynamic>.from(
+        await _requestJson(
+              'POST',
+              '/api/favorites',
+              token: token,
+              body: {'productId': productId},
+            )
+            as List,
+      );
+
+  Future<List<dynamic>> removeFavorite(String token, int productId) async =>
+      List<dynamic>.from(
+        await _requestJson('DELETE', '/api/favorites/$productId', token: token)
+            as List,
+      );
+
+  Future<Map<String, dynamic>> createOrder(String token) async =>
+      Map<String, dynamic>.from(
+        await _requestJson('POST', '/api/orders', token: token) as Map,
+      );
+
+  Future<List<dynamic>> getOrders(String token) async => List<dynamic>.from(
+    await _requestJson('GET', '/api/orders', token: token) as List,
+  );
+
+  Future<dynamic> _requestJson(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Map<String, dynamic>? body,
+    String? token,
+  }) async {
     final uri = _baseUri.replace(
       path: '${_baseUri.path}$path',
       queryParameters: query,
     );
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 12);
-
     try {
       final request = await client
-          .getUrl(uri)
+          .openUrl(method, uri)
           .timeout(const Duration(seconds: 15));
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (token != null) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(body));
+      }
       final response = await request.close().timeout(
         const Duration(seconds: 20),
       );
-      final body = await utf8.decoder
+      final responseBody = await utf8.decoder
           .bind(response)
           .join()
           .timeout(const Duration(seconds: 20));
-
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ApiException(_messageFrom(body, response.statusCode));
+        throw ApiException(_messageFrom(responseBody, response.statusCode));
       }
-      return jsonDecode(body);
+      if (responseBody.isEmpty) return null;
+      return jsonDecode(responseBody);
     } on ApiException {
       rethrow;
     } on TimeoutException {
@@ -126,9 +266,12 @@ class ApiService {
     }
     try {
       final json = jsonDecode(body) as Map<String, dynamic>;
-      return json['message'] as String? ?? 'La demande n’a pas abouti.';
+      return json['message'] as String? ??
+          'La demande n’a pas abouti (erreur $statusCode).';
     } on FormatException {
-      return 'Le serveur n’a pas pu traiter la demande.';
+      return statusCode >= 500
+          ? 'Le service Khomsa est temporairement indisponible. Réessaie dans un instant.'
+          : 'Le serveur n’a pas pu traiter la demande.';
     }
   }
 }

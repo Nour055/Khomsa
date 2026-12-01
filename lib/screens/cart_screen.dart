@@ -21,7 +21,7 @@ class CartScreen extends StatelessWidget {
           if (store.cartItems.isNotEmpty)
             IconButton(
               tooltip: 'Vider le panier',
-              onPressed: store.clearCart,
+              onPressed: () => _runStoreAction(context, store.clearCart),
               icon: const Icon(Icons.delete_sweep_outlined),
             ),
         ],
@@ -30,7 +30,47 @@ class CartScreen extends StatelessWidget {
           ? const Center(child: CircularProgressIndicator())
           : store.cartItems.isEmpty
           ? _EmptyCart(onContinueShopping: onContinueShopping)
-          : _CartContents(store: store, onContinueShopping: onContinueShopping),
+          : _CartContents(
+              store: store,
+              onContinueShopping: onContinueShopping,
+              onCheckout: () async {
+                if (!store.isAuthenticated) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Connecte-toi depuis l’onglet Profil pour valider une commande.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                try {
+                  final order = await store.createOrder();
+                  if (!context.mounted) return;
+                  showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('Commande enregistrée'),
+                      content: Text(
+                        'La commande n°${order['id']} a été ajoutée à ton historique. Il s’agit d’une simulation universitaire.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: const Text('Terminé'),
+                        ),
+                      ],
+                    ),
+                  );
+                } catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(error.toString())));
+                  }
+                }
+              },
+            ),
     );
   }
 }
@@ -76,8 +116,13 @@ class _EmptyCart extends StatelessWidget {
 class _CartContents extends StatelessWidget {
   final KhomsaStore store;
   final VoidCallback onContinueShopping;
+  final VoidCallback onCheckout;
 
-  const _CartContents({required this.store, required this.onContinueShopping});
+  const _CartContents({
+    required this.store,
+    required this.onContinueShopping,
+    required this.onCheckout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +140,11 @@ class _CartContents extends StatelessWidget {
                     _CartLineTile(line: store.cartItems[index], store: store),
               ),
             ),
-            _CartSummary(store: store, onContinueShopping: onContinueShopping),
+            _CartSummary(
+              store: store,
+              onContinueShopping: onContinueShopping,
+              onCheckout: onCheckout,
+            ),
           ],
         ),
       ),
@@ -157,10 +206,12 @@ class _CartLineTile extends StatelessWidget {
                         tooltip: 'Diminuer la quantité',
                         visualDensity: VisualDensity.compact,
                         onPressed: line.quantity > 1
-                            ? () => store.changeQuantity(
-                                line.product.id,
-                                line.quantity - 1,
-                              )
+                            ? () => _runStoreAction(context, () async {
+                                await store.changeQuantity(
+                                  line.product.id,
+                                  line.quantity - 1,
+                                );
+                              })
                             : null,
                         icon: const Icon(Icons.remove_circle_outline),
                       ),
@@ -169,10 +220,12 @@ class _CartLineTile extends StatelessWidget {
                         tooltip: 'Augmenter la quantité',
                         visualDensity: VisualDensity.compact,
                         onPressed: line.quantity < line.product.stock
-                            ? () => store.changeQuantity(
-                                line.product.id,
-                                line.quantity + 1,
-                              )
+                            ? () => _runStoreAction(context, () async {
+                                await store.changeQuantity(
+                                  line.product.id,
+                                  line.quantity + 1,
+                                );
+                              })
                             : null,
                         icon: const Icon(Icons.add_circle_outline),
                       ),
@@ -183,7 +236,10 @@ class _CartLineTile extends StatelessWidget {
             ),
             IconButton(
               tooltip: 'Supprimer du panier',
-              onPressed: () => store.removeFromCart(line.product.id),
+              onPressed: () => _runStoreAction(
+                context,
+                () => store.removeFromCart(line.product.id),
+              ),
               icon: const Icon(
                 Icons.delete_outline,
                 color: AppColors.terracotta,
@@ -196,11 +252,31 @@ class _CartLineTile extends StatelessWidget {
   }
 }
 
+Future<void> _runStoreAction(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+}
+
 class _CartSummary extends StatelessWidget {
   final KhomsaStore store;
   final VoidCallback onContinueShopping;
+  final VoidCallback onCheckout;
 
-  const _CartSummary({required this.store, required this.onContinueShopping});
+  const _CartSummary({
+    required this.store,
+    required this.onContinueShopping,
+    required this.onCheckout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -228,7 +304,7 @@ class _CartSummary extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Le panier est enregistré sur cet appareil. La commande en ligne sera activée après la mise en place de son service.',
+            'Prix et stock simulés pour le projet. Aucune livraison ni aucun paiement ne sont inclus.',
             style: TextStyle(
               color: AppColors.mutedInk,
               fontSize: 12,
@@ -236,6 +312,12 @@ class _CartSummary extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onCheckout,
+            icon: const Icon(Icons.check_circle_outline_rounded),
+            label: const Text('Valider la commande de démonstration'),
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: onContinueShopping,
             icon: const Icon(Icons.arrow_back_rounded),

@@ -1,38 +1,34 @@
 # Khomsa
 
-Khomsa est une application mobile de découverte de l'artisanat et du patrimoine tunisien, accompagnée d'une API Spring Boot et MySQL.
+Application Flutter en français pour découvrir l'artisanat et le patrimoine tunisien, avec une API Spring Boot et une base MySQL.
 
-## Dossiers
+## Projet
 
-- `lib/` : application Flutter, avec des contenus actuellement marqués comme démonstrations.
-- `backend/` : API Spring Boot/Maven et migrations MySQL Flyway.
-- `logo application.jpeg` : logo officiel utilisé par l'application.
+- `lib/` : application Flutter et ses écrans.
+- `backend/` : API Spring Boot/Maven et migrations Flyway.
+- `android/`, `ios/` : projets mobiles.
+- `logo application.jpeg` : logo officiel.
 
-Les supports de cours ne sont pas inclus dans ce dépôt.
-
-## Application Flutter
-
-Le projet utilise la langue française et le logo à la racine du dépôt. Dépendances Flutter locales :
+## Lancer l'application Flutter
 
 ```powershell
 flutter pub get
 flutter run
 ```
 
-L'application utilise `https://khomsa-production.up.railway.app` pour charger le catalogue. Pour changer cette adresse au lancement, utilise `--dart-define=KHOMSA_API_URL=https://ton-api.example`.
-
-Les projets Android et iOS sont fournis. Android demande Android Studio avec le SDK et un émulateur ou un téléphone branché. Pour iOS, l'ouverture et la compilation se font sur macOS avec Xcode.
-
-Pour lancer l'application avec une autre adresse d'API :
+L'adresse de l'API est `https://khomsa-production.up.railway.app`. Pour utiliser une autre adresse :
 
 ```powershell
 flutter run --dart-define=KHOMSA_API_URL=https://ton-api.example
 ```
 
-Les écrans d'accueil, d'exploration et de boutique lisent les gouvernorats, catégories et produits depuis l'API. Le catalogue accepte la recherche, les filtres par catégorie, gouvernorat, prix et disponibilité, le tri et la pagination.
-Le panier et les favoris sont conservés localement sur l’appareil. La validation d’une commande en ligne attend encore les routes d’écriture correspondantes côté API.
+Les écrans Accueil, Explorer et Boutique lisent le catalogue en ligne. Les filtres couvrent la recherche, la catégorie, le gouvernorat, le prix, la disponibilité et le tri.
 
-Pour contrôler le code et les scénarios :
+Les articles du catalogue de démonstration présentent des savoir-faire et des traditions documentés. Les prix et quantités sont fictifs pour permettre de tester le panier, les favoris, l'inscription, la connexion et le parcours de commande. Il n'y a pas de livraison ni de paiement réels.
+
+Une fois connecté, le panier et les favoris sont synchronisés avec l'API et MySQL. Le profil et l'historique des commandes sont également enregistrés dans la base distante.
+
+## Vérifier Flutter
 
 ```powershell
 flutter analyze
@@ -41,4 +37,4 @@ flutter test
 
 ## API
 
-Voir [`backend/README.md`](backend/README.md) pour lancer l'API et configurer sa connexion MySQL. Les identifiants de la base restent dans les variables d'environnement et ne doivent pas être ajoutés au dépôt.
+Voir [`backend/README.md`](backend/README.md) pour les routes, les migrations MySQL et les variables Railway. Ne jamais ajouter les secrets de base de données au dépôt ou à l'application mobile.

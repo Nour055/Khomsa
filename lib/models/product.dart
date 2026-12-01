@@ -9,6 +9,7 @@ class Product {
   final double? rating;
   final int stock;
   final String? thumbnail;
+  final String? imageCredit;
   final String? culturalSourceUrl;
   final bool isDemo;
   final bool available;
@@ -26,6 +27,7 @@ class Product {
     this.rating,
     this.stock = 0,
     this.thumbnail,
+    this.imageCredit,
     this.culturalSourceUrl,
     this.isDemo = true,
     this.available = false,
@@ -49,6 +51,7 @@ class Product {
       'rating': rating,
       'stock': stock,
       'imageUrl': thumbnail,
+      'imageCredit': imageCredit,
       'culturalSourceUrl': culturalSourceUrl,
       'demo': isDemo,
       'available': available,
@@ -69,6 +72,7 @@ class Product {
       price: (json['price'] as num).toDouble(),
       stock: json['stock'] as int? ?? 0,
       thumbnail: json['imageUrl'] as String?,
+      imageCredit: json['imageCredit'] as String?,
       isDemo: json['demo'] as bool? ?? false,
       available: json['available'] as bool? ?? false,
       governorateId: json['governorateId'] as int?,
