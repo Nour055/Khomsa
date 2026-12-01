@@ -1,5 +1,6 @@
 package tn.khomsa.api;
 
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -8,5 +9,6 @@ public class KhomsaApiApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(KhomsaApiApplication.class, args);
+
     }
 }
