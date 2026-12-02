@@ -4,6 +4,7 @@ import '../core/theme/app_theme.dart';
 import '../models/governorate.dart';
 import '../services/api_service.dart';
 import '../widgets/api_state_message.dart';
+import '../widgets/governorate_image.dart';
 import '../widgets/tunisia_governorate_map.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -147,19 +148,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
           borderRadius: BorderRadius.circular(20),
           onTap: () => widget.onGovernorateTap(governorate),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE9E5D8),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(
-                    Icons.location_city_outlined,
-                    color: AppColors.olive,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 76,
+                    height: 72,
+                    child: GovernorateImage(governorate: governorate),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -172,6 +169,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         style: const TextStyle(
                           color: AppColors.ink,
                           fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Découvrir la région',
+                        style: TextStyle(
+                          color: AppColors.mutedInk,
+                          fontSize: 12,
                         ),
                       ),
                     ],

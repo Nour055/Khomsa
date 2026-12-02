@@ -6,6 +6,7 @@ import '../models/governorate.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 import '../widgets/api_state_message.dart';
+import '../widgets/governorate_image.dart';
 import '../widgets/product_grid.dart';
 
 class GovernorateDetailScreen extends StatefulWidget {
@@ -102,37 +103,54 @@ class _GovernorateDetailScreenState extends State<GovernorateDetailScreen> {
         }
         final governorate = snapshot.data!;
         return Container(
-          padding: const EdgeInsets.all(22),
+          height: 205,
           decoration: BoxDecoration(
+            color: AppColors.ink,
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              colors: [AppColors.ink, Color(0xFF245D6D)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              const Icon(Icons.location_on_outlined, color: Color(0xFFF0D5B2)),
-              const SizedBox(height: 14),
-              Text(
-                governorate.name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
+              GovernorateImage(governorate: governorate),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xD9001720)],
+                    stops: [0.25, 1],
+                  ),
                 ),
               ),
-              if ((governorate.culturalSummary ?? governorate.description ?? '')
-                  .trim()
-                  .isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Text(
-                  governorate.culturalSummary ?? governorate.description!,
-                  style: const TextStyle(color: Colors.white, height: 1.5),
+              Positioned(
+                left: 20,
+                right: 20,
+                bottom: 18,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'GOUVERNORAT',
+                      style: TextStyle(
+                        color: Color(0xFFF0D5B2),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      governorate.name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ],
           ),
         );

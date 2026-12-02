@@ -155,15 +155,22 @@ class _ShopScreenState extends State<ShopScreen> {
                     TextField(
                       controller: _searchController,
                       textInputAction: TextInputAction.search,
+                      onChanged: (_) => setState(() {}),
                       onSubmitted: (_) => _applyFilters(),
                       decoration: InputDecoration(
                         hintText: 'Rechercher un produit ou un savoir-faire…',
                         prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: IconButton(
-                          tooltip: 'Lancer la recherche',
-                          onPressed: _applyFilters,
-                          icon: const Icon(Icons.arrow_forward_rounded),
-                        ),
+                        suffixIcon: _searchController.text.isEmpty
+                            ? IconButton(
+                                tooltip: 'Lancer la recherche',
+                                onPressed: _applyFilters,
+                                icon: const Icon(Icons.arrow_forward_rounded),
+                              )
+                            : IconButton(
+                                tooltip: 'Effacer la recherche et les filtres',
+                                onPressed: _resetSearch,
+                                icon: const Icon(Icons.close_rounded),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -178,6 +185,20 @@ class _ShopScreenState extends State<ShopScreen> {
         ),
       ),
     );
+  }
+
+  void _resetSearch() {
+    setState(() {
+      _searchController.clear();
+      _minimumPriceController.clear();
+      _maximumPriceController.clear();
+      _categoryId = null;
+      _governorateId = null;
+      _onlyAvailable = false;
+      _sort = 'newest';
+      _page = 0;
+      _loadProducts();
+    });
   }
 
   Widget _buildFilters() {

@@ -42,6 +42,7 @@ Routes compte — envoyer `Authorization: Bearer <token>` :
 - `POST /api/orders/{orderId}/cancel` : annule une commande encore en attente et remet le stock
 - `POST /api/orders/{orderId}/received` : confirme la réception d’une commande en livraison
 - Routes artisan : `GET /api/artisan/products`, `POST /api/artisan/products` (création d’un article lié à son profil)
+- `POST /api/artisan/categories` : ajoute une catégorie partagée au catalogue
 - `GET /api/artisan/orders` : détails des lignes de commande qui contiennent ses articles, client et statut
 - `PATCH /api/artisan/orders/{orderId}/products/{productId}/availability` : confirmer qu'un article commandé est disponible ou indisponible
 

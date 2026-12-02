@@ -5,11 +5,13 @@ import '../providers/khomsa_store_scope.dart';
 
 class HomeScreen extends StatelessWidget {
   final VoidCallback onExplore;
+  final VoidCallback onShop;
   final VoidCallback onOpenCart;
 
   const HomeScreen({
     super.key,
     required this.onExplore,
+    required this.onShop,
     required this.onOpenCart,
   });
 
@@ -30,9 +32,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 20),
                     _buildCover(context),
                     const SizedBox(height: 32),
-                    _buildManifesto(context),
-                    const SizedBox(height: 30),
-                    _buildChapters(context),
+                    _buildBrandStory(context),
                     const SizedBox(height: 28),
                     _buildInvitation(context),
                   ],
@@ -52,8 +52,8 @@ class HomeScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: Image.asset(
             'logo application.jpeg',
-            width: 48,
-            height: 48,
+            width: 60,
+            height: 60,
             fit: BoxFit.cover,
           ),
         ),
@@ -183,76 +183,88 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildManifesto(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'L’ESPRIT KHOMSA',
-          style: TextStyle(
-            color: AppColors.terracotta,
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.6,
+  Widget _buildBrandStory(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'LA BOUTIQUE KHOMSA',
+            style: TextStyle(
+              color: AppColors.terracotta,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.6,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Chaque création\ngarde une empreinte.',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w800,
-            height: 1.12,
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 92,
+                height: 92,
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE9E5D8),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Image.asset(
+                    'logo application.jpeg',
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Un morceau de Tunisie, chez vous.',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    const Text(
+                      'Des créations artisanales choisies pour faire découvrir notre patrimoine et celles et ceux qui le font vivre.',
+                      style: TextStyle(
+                        color: AppColors.mutedInk,
+                        height: 1.4,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Khomsa met en lumière celles et ceux qui font vivre les savoir-faire, et les histoires que leurs mains continuent d’écrire.',
-          style: TextStyle(color: AppColors.mutedInk, height: 1.55),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildChapters(BuildContext context) {
-    const chapters = [
-      _Chapter(
-        number: '01',
-        title: 'Le geste',
-        detail: 'Le temps et la précision d’une main qui connaît son métier.',
-        icon: Icons.back_hand_outlined,
-        color: Color(0xFFE8D7C2),
-      ),
-      _Chapter(
-        number: '02',
-        title: 'La matière',
-        detail:
-            'La terre, le fil et les couleurs deviennent une œuvre singulière.',
-        icon: Icons.grain_rounded,
-        color: Color(0xFFDCE4D3),
-      ),
-      _Chapter(
-        number: '03',
-        title: 'La mémoire',
-        detail: 'Un savoir-faire transmis, réinventé et prêt à voyager.',
-        icon: Icons.auto_stories_outlined,
-        color: Color(0xFFD7E6E8),
-      ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Un voyage en trois temps',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 14),
-        for (final chapter in chapters) ...[
-          _ChapterCard(chapter: chapter),
-          const SizedBox(height: 10),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonalIcon(
+              onPressed: onShop,
+              icon: const Icon(Icons.storefront_outlined, size: 18),
+              label: const Text('Découvrir la boutique'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDCEEF0),
+                foregroundColor: AppColors.ink,
+              ),
+            ),
+          ),
         ],
-      ],
+      ),
     );
   }
 
@@ -280,77 +292,6 @@ class HomeScreen extends StatelessWidget {
             tooltip: 'Découvrir',
             onPressed: onExplore,
             icon: const Icon(Icons.arrow_forward_rounded),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Chapter {
-  final String number;
-  final String title;
-  final String detail;
-  final IconData icon;
-  final Color color;
-
-  const _Chapter({
-    required this.number,
-    required this.title,
-    required this.detail,
-    required this.icon,
-    required this.color,
-  });
-}
-
-class _ChapterCard extends StatelessWidget {
-  final _Chapter chapter;
-
-  const _ChapterCard({required this.chapter});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: chapter.color,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(chapter.icon, color: AppColors.ink),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${chapter.number} · ${chapter.title}',
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  chapter.detail,
-                  style: const TextStyle(
-                    color: AppColors.mutedInk,
-                    height: 1.35,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

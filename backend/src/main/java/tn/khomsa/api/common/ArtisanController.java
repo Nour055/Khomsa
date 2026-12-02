@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.dao.DuplicateKeyException;
 import jakarta.validation.Valid;
+import tn.khomsa.api.catalog.CategoryResponse;
 import tn.khomsa.api.catalog.ProductResponse;
 
 @RestController
@@ -28,6 +30,27 @@ public class ArtisanController {
     public ArtisanController(JdbcTemplate jdbc, AuthService authService) {
         this.jdbc = jdbc;
         this.authService = authService;
+    }
+
+    @PostMapping("/categories")
+    public CategoryResponse addCategory(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            @Valid @RequestBody ArtisanCategoryRequest request) {
+        artisanId(token);
+        String name = request.name().trim();
+        try {
+            KeyHolder keyHolder = new GeneratedKeyHolder();
+            jdbc.update(connection -> {
+                var statement = connection.prepareStatement(
+                        "INSERT INTO categories (name) VALUES (?)", Statement.RETURN_GENERATED_KEYS);
+                statement.setString(1, name);
+                return statement;
+            }, keyHolder);
+            return new CategoryResponse(keyHolder.getKey().longValue(), name);
+        } catch (DuplicateKeyException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cette catégorie existe déjà. Choisis-la dans la liste.");
+        }
     }
 
     @GetMapping("/products")

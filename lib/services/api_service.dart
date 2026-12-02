@@ -224,6 +224,19 @@ class ApiService {
     ),
   );
 
+  Future<Category> addArtisanCategory(String token, String name) async =>
+      Category.fromJson(
+        Map<String, dynamic>.from(
+          await _requestJson(
+                'POST',
+                '/api/artisan/categories',
+                token: token,
+                body: {'name': name},
+              )
+              as Map,
+        ),
+      );
+
   Future<List<Map<String, dynamic>>> getArtisanOrders(String token) async =>
       (await _requestJson('GET', '/api/artisan/orders', token: token)
               as List<dynamic>)
@@ -245,11 +258,7 @@ class ApiService {
   }
 
   Future<void> confirmOrderReceived(String token, int orderId) async {
-    await _requestJson(
-      'POST',
-      '/api/orders/$orderId/received',
-      token: token,
-    );
+    await _requestJson('POST', '/api/orders/$orderId/received', token: token);
   }
 
   Future<void> cancelOrder(String token, int orderId) async {

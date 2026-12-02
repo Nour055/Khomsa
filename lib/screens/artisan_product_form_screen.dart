@@ -25,7 +25,6 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
   final _price = TextEditingController();
   final _stock = TextEditingController(text: '1');
   final _imagePicker = ImagePicker();
-  final _story = TextEditingController();
   late Future<List<Category>> _categories;
   late Future<List<Governorate>> _governorates;
   int? _categoryId;
@@ -47,7 +46,6 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
     _description.dispose();
     _price.dispose();
     _stock.dispose();
-    _story.dispose();
     super.dispose();
   }
 
@@ -78,7 +76,6 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
         'price': double.parse(_price.text.trim().replaceAll(',', '.')),
         'stock': int.parse(_stock.text.trim()),
         'imageUrl': 'data:$mimeType;base64,${base64Encode(imageBytes)}',
-        'culturalStory': _story.text.trim().isEmpty ? null : _story.text.trim(),
         'available': _available,
         'governorateId': _governorateId,
         'categoryId': _categoryId,
@@ -212,6 +209,18 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                             validator: (value) =>
                                 value == null ? 'Choisis une catégorie.' : null,
                           ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _saving ? null : _addCategory,
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: const Text('Ajouter une catégorie'),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                foregroundColor: const Color(0xFF245D6D),
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<int>(
                             initialValue: _governorateId,
@@ -234,16 +243,6 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                           ),
                           const SizedBox(height: 12),
                           _buildImagePicker(),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _story,
-                            minLines: 2,
-                            maxLines: 4,
-                            decoration: const InputDecoration(
-                              labelText:
-                                  'Histoire ou savoir-faire culturel (facultatif)',
-                            ),
-                          ),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             value: _available,
@@ -275,6 +274,63 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _addCategory() async {
+    final token = KhomsaStoreScope.of(context).accessToken;
+    if (token == null) return;
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Nouvelle catégorie'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 100,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Nom de la catégorie'),
+          onSubmitted: (value) {
+            if (value.trim().isNotEmpty) {
+              Navigator.of(dialogContext).pop(value.trim());
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (controller.text.trim().isNotEmpty) {
+                Navigator.of(dialogContext).pop(controller.text.trim());
+              }
+            },
+            child: const Text('Ajouter'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || !mounted) return;
+    try {
+      final category = await _api.addArtisanCategory(token, name);
+      if (!mounted) return;
+      setState(() {
+        _categoryId = category.id;
+        _categories = _api.getCategories();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Catégorie « ${category.name} » ajoutée.')),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
   }
 
   Future<void> _chooseImage() async {

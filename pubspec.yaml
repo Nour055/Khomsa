@@ -25,3 +25,4 @@ flutter:
   assets:
     - logo application.jpeg
     - assets/maps/tunisia-governorates-medium.geojson
+    - assets/images/governorates/

@@ -78,6 +78,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         children: [
           HomeScreen(
             onExplore: () => setState(() => _selectedIndex = 1),
+            onShop: () => setState(() => _selectedIndex = 2),
             onOpenCart: _openCart,
           ),
           ExploreScreen(onGovernorateTap: _openGovernorate),

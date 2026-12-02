@@ -47,8 +47,8 @@ class _TunisiaGovernorateMapState extends State<TunisiaGovernorateMap> {
     final x = viewport.width / 2 * (1 - ratio) + translation.x * ratio;
     final y = viewport.height / 2 * (1 - ratio) + translation.y * ratio;
     _transformationController.value = Matrix4.identity()
-      ..translate(x, y)
-      ..scale(nextScale);
+      ..translateByDouble(x, y, 0, 1)
+      ..scaleByDouble(nextScale, nextScale, 1, 1);
   }
 
   void _resetZoom() {
@@ -117,19 +117,15 @@ class _TunisiaGovernorateMapState extends State<TunisiaGovernorateMap> {
                           IconButton.filledTonal(
                             tooltip: 'Zoom avant',
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => _zoom(
-                              1.3,
-                              Size(width, width * 1.85),
-                            ),
+                            onPressed: () =>
+                                _zoom(1.3, Size(width, width * 1.85)),
                             icon: const Icon(Icons.add_rounded),
                           ),
                           IconButton.filledTonal(
                             tooltip: 'Zoom arrière',
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => _zoom(
-                              1 / 1.3,
-                              Size(width, width * 1.85),
-                            ),
+                            onPressed: () =>
+                                _zoom(1 / 1.3, Size(width, width * 1.85)),
                             icon: const Icon(Icons.remove_rounded),
                           ),
                           IconButton.filledTonal(
@@ -286,21 +282,24 @@ class _TunisiaMapPainter extends CustomPainter {
   }
 
   void _drawLabel(Canvas canvas, _MapRegion region, Path path, Size size) {
-    final point = _labelPoint(region, path, size);
-    if (point == null) return;
+    final anchor = _labelPoint(region, path, size);
+    if (anchor == null) return;
+    final metroOffset = _capitalAreaOffset(region.governorate.name);
+    final point = anchor + metroOffset;
+    final isCapitalArea = metroOffset != Offset.zero;
     final painter = TextPainter(
       text: TextSpan(
         text: region.governorate.name,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.ink,
-          fontSize: 8.5,
+          fontSize: isCapitalArea ? 7.5 : 8.5,
           fontWeight: FontWeight.w700,
         ),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
       ellipsis: '…',
-    )..layout(maxWidth: size.width * 0.36);
+    )..layout(maxWidth: size.width * (isCapitalArea ? 0.29 : 0.36));
     final rect = Rect.fromCenter(
       center: point,
       width: painter.width + 5,
@@ -312,6 +311,14 @@ class _TunisiaMapPainter extends CustomPainter {
     );
     painter.paint(canvas, rect.topLeft + const Offset(2.5, 1.5));
   }
+
+  Offset _capitalAreaOffset(String name) => switch (name.toLowerCase()) {
+    'tunis' => const Offset(-15, -14),
+    'ariana' => const Offset(18, -14),
+    'manouba' || 'la manouba' => const Offset(-22, 13),
+    'ben arous' => const Offset(22, 13),
+    _ => Offset.zero,
+  };
 
   Offset? _labelPoint(_MapRegion region, Path path, Size size) {
     final exterior = region.polygons
