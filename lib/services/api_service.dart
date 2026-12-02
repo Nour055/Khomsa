@@ -224,6 +224,26 @@ class ApiService {
     ),
   );
 
+  Future<Product> updateArtisanProduct(
+    String token,
+    int productId,
+    Map<String, dynamic> product,
+  ) async => Product.fromJson(
+    Map<String, dynamic>.from(
+      await _requestJson(
+            'PUT',
+            '/api/artisan/products/$productId',
+            token: token,
+            body: product,
+          )
+          as Map,
+    ),
+  );
+
+  Future<void> deleteArtisanProduct(String token, int productId) async {
+    await _requestJson('DELETE', '/api/artisan/products/$productId', token: token);
+  }
+
   Future<Category> addArtisanCategory(String token, String name) async =>
       Category.fromJson(
         Map<String, dynamic>.from(
@@ -243,17 +263,11 @@ class ApiService {
           .map((row) => Map<String, dynamic>.from(row as Map))
           .toList();
 
-  Future<void> setArtisanProductAvailability(
-    String token, {
-    required int orderId,
-    required int productId,
-    required bool available,
-  }) async {
+  Future<void> startArtisanOrderDelivery(String token, int orderId) async {
     await _requestJson(
-      'PATCH',
-      '/api/artisan/orders/$orderId/products/$productId/availability',
+      'POST',
+      '/api/artisan/orders/$orderId/delivery',
       token: token,
-      body: {'available': available},
     );
   }
 

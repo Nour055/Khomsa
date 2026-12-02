@@ -60,9 +60,9 @@ class CartScreen extends StatelessWidget {
                   showDialog<void>(
                     context: context,
                     builder: (dialogContext) => AlertDialog(
-                      title: const Text('Commande en attente'),
+                      title: const Text('Commande effectuée'),
                       content: Text(
-                        'La commande n°${order['id']} est dans la liste d’attente. Il s’agit d’une simulation universitaire.',
+                        'L’équipe Khomsa est ravie de vous compter parmi nous. Nous vous contacterons pour le suivi de votre commande n°${order['id']}.',
                       ),
                       actions: [
                         TextButton(
@@ -240,6 +240,13 @@ class _CartLineTile extends StatelessWidget {
                         icon: const Icon(Icons.add_circle_outline),
                       ),
                     ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8, top: 2),
+                    child: Text(
+                      'Stock disponible : ${line.product.stock}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),

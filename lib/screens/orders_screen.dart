@@ -177,19 +177,6 @@ class _OrderCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (item['availabilityStatus'] != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          _availabilityLabel(
-                            item['availabilityStatus'] as String,
-                          ),
-                          style: const TextStyle(
-                            color: AppColors.mutedInk,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -236,7 +223,7 @@ class _OrderCard extends StatelessWidget {
   }
 
   String _statusLabel(String status) => switch (status) {
-    'en_attente_artisans' => 'En attente des artisans',
+    'en_attente_artisans' => 'En cours de traitement',
     'article_indisponible' => 'Article indisponible',
     'en_cours_livraison' => 'En cours de livraison',
     'arrivee' => 'Arrivée',
@@ -244,10 +231,4 @@ class _OrderCard extends StatelessWidget {
     _ => status,
   };
 
-  String _availabilityLabel(String status) => switch (status) {
-    'a_verifier' => 'Disponibilité à confirmer par l’artisan',
-    'disponible' => 'Article confirmé disponible',
-    'indisponible' => 'Article signalé indisponible',
-    _ => status,
-  };
 }

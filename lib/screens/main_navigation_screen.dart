@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../models/governorate.dart';
 import '../models/product.dart';
+import '../providers/khomsa_store_scope.dart';
 import 'cart_screen.dart';
 import 'explore_screen.dart';
 import 'favorites_screen.dart';
@@ -71,35 +72,41 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isArtisan = KhomsaStoreScope.of(context).isArtisan;
+    final visibleIndex = isArtisan && _selectedIndex > 2 ? 3 : _selectedIndex;
+    final home = HomeScreen(
+      onExplore: () => setState(() => _selectedIndex = 1),
+      onShop: () => setState(() => _selectedIndex = 2),
+      onOpenCart: _openCart,
+    );
+    final explore = ExploreScreen(onGovernorateTap: _openGovernorate);
+    final shop = ShopScreen(
+      key: ValueKey('$_selectedGovernorateId-$_selectedCategoryId'),
+      initialGovernorateId: _selectedGovernorateId,
+      initialCategoryId: _selectedCategoryId,
+      onOpenProduct: _openProduct,
+    );
+    final tabs = isArtisan
+        ? [home, explore, shop, const ProfileScreen()]
+        : [
+            home,
+            explore,
+            shop,
+            FavoritesScreen(
+              onOpenProduct: _openProduct,
+              onContinueShopping: () => setState(() => _selectedIndex = 2),
+            ),
+            const ProfileScreen(),
+          ];
     return Scaffold(
       backgroundColor: AppColors.sand,
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          HomeScreen(
-            onExplore: () => setState(() => _selectedIndex = 1),
-            onShop: () => setState(() => _selectedIndex = 2),
-            onOpenCart: _openCart,
-          ),
-          ExploreScreen(onGovernorateTap: _openGovernorate),
-          ShopScreen(
-            key: ValueKey('$_selectedGovernorateId-$_selectedCategoryId'),
-            initialGovernorateId: _selectedGovernorateId,
-            initialCategoryId: _selectedCategoryId,
-            onOpenProduct: _openProduct,
-          ),
-          FavoritesScreen(
-            onOpenProduct: _openProduct,
-            onContinueShopping: () => setState(() => _selectedIndex = 2),
-          ),
-          const ProfileScreen(),
-        ],
-      ),
+      body: IndexedStack(index: visibleIndex, children: tabs),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
-        destinations: const [
+        selectedIndex: visibleIndex,
+        onDestinationSelected: (index) => setState(
+          () => _selectedIndex = isArtisan && index == 3 ? 4 : index,
+        ),
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
@@ -115,11 +122,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             selectedIcon: Icon(Icons.storefront_rounded),
             label: 'Boutique',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_border_rounded),
-            selectedIcon: Icon(Icons.favorite_rounded),
-            label: 'Favoris',
-          ),
+          if (!isArtisan)
+            const NavigationDestination(
+              icon: Icon(Icons.favorite_border_rounded),
+              selectedIcon: Icon(Icons.favorite_rounded),
+              label: 'Favoris',
+            ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded),

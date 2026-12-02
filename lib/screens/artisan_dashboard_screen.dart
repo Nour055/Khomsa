@@ -38,20 +38,11 @@ class _ArtisanDashboardScreenState extends State<ArtisanDashboardScreen> {
     });
   }
 
-  Future<void> _updateAvailability(
-    int orderId,
-    int productId,
-    bool available,
-  ) async {
+  Future<void> _startDelivery(int orderId) async {
     final token = _token;
     if (token == null) return;
     try {
-      await _api.setArtisanProductAvailability(
-        token,
-        orderId: orderId,
-        productId: productId,
-        available: available,
-      );
+      await _api.startArtisanOrderDelivery(token, orderId);
       if (mounted) _reload();
     } catch (error) {
       if (mounted) {
@@ -67,6 +58,47 @@ class _ArtisanDashboardScreenState extends State<ArtisanDashboardScreen> {
       MaterialPageRoute<bool>(builder: (_) => const ArtisanProductFormScreen()),
     );
     if (created == true && mounted) _reload();
+  }
+
+  Future<void> _editProduct(Product product) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ArtisanProductFormScreen(product: product),
+      ),
+    );
+    if (saved == true && mounted) _reload();
+  }
+
+  Future<void> _deleteProduct(Product product) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Supprimer cet article ?'),
+        content: Text('« ${product.title} » sera retiré de ta boutique.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    final token = _token;
+    if (confirmed != true || token == null) return;
+    try {
+      await _api.deleteArtisanProduct(token, product.id);
+      if (mounted) _reload();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString())),
+        );
+      }
+    }
   }
 
   @override
@@ -89,11 +121,13 @@ class _ArtisanDashboardScreenState extends State<ArtisanDashboardScreen> {
               future: _products,
               onRefresh: _reload,
               onAdd: _openProductForm,
+              onEdit: _editProduct,
+              onDelete: _deleteProduct,
             ),
             _MyOrdersTab(
               future: _orders,
               onRefresh: _reload,
-              onAvailabilityChange: _updateAvailability,
+              onStartDelivery: _startDelivery,
             ),
           ],
         ),
@@ -107,10 +141,14 @@ class _MyProductsTab extends StatelessWidget {
     required this.future,
     required this.onRefresh,
     required this.onAdd,
+    required this.onEdit,
+    required this.onDelete,
   });
   final Future<List<Product>>? future;
   final VoidCallback onRefresh;
   final VoidCallback onAdd;
+  final ValueChanged<Product> onEdit;
+  final ValueChanged<Product> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +179,7 @@ class _MyProductsTab extends StatelessWidget {
               if (products.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('Tu n’as pas encore publié d’article.'),
+                  child: Text('Tes articles apparaîtront ici.'),
                 ),
               ...products.map(
                 (product) => Card(
@@ -160,8 +198,16 @@ class _MyProductsTab extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: Text(
-                      '${product.formattedPrice} · Stock : ${product.stock} · ${product.available ? 'Publié' : 'Masqué'}',
+                    subtitle: Text('${product.formattedPrice} · Stock : ${product.stock}'),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (action) {
+                        if (action == 'edit') onEdit(product);
+                        if (action == 'delete') onDelete(product);
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Modifier')),
+                        PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+                      ],
                     ),
                   ),
                 ),
@@ -178,12 +224,11 @@ class _MyOrdersTab extends StatelessWidget {
   const _MyOrdersTab({
     required this.future,
     required this.onRefresh,
-    required this.onAvailabilityChange,
+    required this.onStartDelivery,
   });
   final Future<List<Map<String, dynamic>>>? future;
   final VoidCallback onRefresh;
-  final Future<void> Function(int orderId, int productId, bool available)
-  onAvailabilityChange;
+  final Future<void> Function(int orderId) onStartDelivery;
 
   @override
   Widget build(BuildContext context) {
@@ -275,44 +320,6 @@ class _MyOrdersTab extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 3),
-                              Text(
-                                _availability(
-                                  line['availabilityStatus'] as String? ?? '',
-                                ),
-                                style: const TextStyle(
-                                  color: AppColors.mutedInk,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              if (first['status'] == 'en_attente_artisans' &&
-                                  line['availabilityStatus'] == 'a_verifier')
-                                Wrap(
-                                  spacing: 8,
-                                  children: [
-                                    TextButton.icon(
-                                      onPressed: () => onAvailabilityChange(
-                                        id,
-                                        (line['productId'] as num).toInt(),
-                                        true,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.check_circle_outline,
-                                      ),
-                                      label: const Text('Disponible'),
-                                    ),
-                                    TextButton.icon(
-                                      onPressed: () => onAvailabilityChange(
-                                        id,
-                                        (line['productId'] as num).toInt(),
-                                        false,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.remove_circle_outline,
-                                      ),
-                                      label: const Text('Indisponible'),
-                                    ),
-                                  ],
-                                ),
                             ],
                           ),
                         ),
@@ -327,6 +334,19 @@ class _MyOrdersTab extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (first['status'] == 'en_attente_artisans' &&
+                          orderLines.any((line) =>
+                              line['availabilityStatus'] == 'a_verifier')) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () => onStartDelivery(id),
+                            icon: const Icon(Icons.local_shipping_outlined),
+                            label: const Text('Confirmer mes articles et lancer la livraison'),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -339,20 +359,14 @@ class _MyOrdersTab extends StatelessWidget {
   }
 
   String _status(String status) => switch (status) {
-    'en_attente_artisans' => 'À confirmer par les ateliers',
-    'article_indisponible' => 'Article indisponible',
+    'en_attente_artisans' => 'En cours de traitement',
+    'article_indisponible' => 'Commande à vérifier',
     'en_cours_livraison' => 'En cours de livraison',
     'arrivee' => 'Arrivée',
     'annulee' => 'Annulée',
     _ => status,
   };
 
-  String _availability(String status) => switch (status) {
-    'a_verifier' => 'À vérifier par ton atelier',
-    'disponible' => 'Disponible',
-    'indisponible' => 'Indisponible',
-    _ => status,
-  };
 }
 
 class _LoadError extends StatelessWidget {

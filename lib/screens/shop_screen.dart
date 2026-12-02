@@ -362,7 +362,6 @@ class _ShopScreenState extends State<ShopScreen> {
                               return const LinearProgressIndicator();
                             }
                             return DropdownButtonFormField<int?>(
-                              key: ValueKey('sheet-category-$categoryId'),
                               initialValue: categoryId,
                               decoration: const InputDecoration(
                                 labelText: 'Catégorie',
@@ -395,7 +394,6 @@ class _ShopScreenState extends State<ShopScreen> {
                               return const LinearProgressIndicator();
                             }
                             return DropdownButtonFormField<int?>(
-                              key: ValueKey('sheet-governorate-$governorateId'),
                               initialValue: governorateId,
                               decoration: const InputDecoration(
                                 labelText: 'Gouvernorat',
@@ -521,8 +519,6 @@ class _ShopScreenState extends State<ShopScreen> {
         ),
       ),
     );
-    minimumPrice.dispose();
-    maximumPrice.dispose();
     if (apply == true && mounted) {
       setState(() {
         _page = 0;

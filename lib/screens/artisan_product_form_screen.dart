@@ -6,11 +6,15 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/category.dart';
 import '../models/governorate.dart';
+import '../models/product.dart';
 import '../providers/khomsa_store_scope.dart';
 import '../services/api_service.dart';
+import '../widgets/product_image.dart';
 
 class ArtisanProductFormScreen extends StatefulWidget {
-  const ArtisanProductFormScreen({super.key});
+  const ArtisanProductFormScreen({super.key, this.product});
+
+  final Product? product;
 
   @override
   State<ArtisanProductFormScreen> createState() =>
@@ -36,6 +40,16 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
   @override
   void initState() {
     super.initState();
+    final product = widget.product;
+    if (product != null) {
+      _name.text = product.title;
+      _description.text = product.description;
+      _price.text = product.price.toStringAsFixed(2);
+      _stock.text = product.stock.toString();
+      _available = product.available;
+      _categoryId = product.categoryId;
+      _governorateId = product.governorateId;
+    }
     _categories = _api.getCategories();
     _governorates = _api.getGovernorates();
   }
@@ -51,35 +65,51 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedImage == null) {
+    if (_selectedImage == null && widget.product?.thumbnail == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Choisis une photo de l’article.')),
       );
       return;
     }
     final token = KhomsaStoreScope.of(context).accessToken;
-    if (token == null || _categoryId == null || _governorateId == null) return;
+    if (token == null) return;
+    if (widget.product == null &&
+        (_categoryId == null || _governorateId == null)) {
+      return;
+    }
     setState(() => _saving = true);
     try {
-      final imageBytes = await _selectedImage!.readAsBytes();
-      if (imageBytes.length > 800000) {
-        throw Exception(
-          'La photo est trop volumineuse. Choisis une image plus légère.',
-        );
+      String imageUrl = widget.product?.thumbnail ?? '';
+      if (_selectedImage != null) {
+        final imageBytes = await _selectedImage!.readAsBytes();
+        if (imageBytes.length > 800000) {
+          throw Exception(
+            'La photo est trop volumineuse. Choisis une image plus légère.',
+          );
+        }
+        final mimeType = _selectedImage!.path.toLowerCase().endsWith('.png')
+            ? 'image/png'
+            : 'image/jpeg';
+        imageUrl = 'data:$mimeType;base64,${base64Encode(imageBytes)}';
       }
-      final mimeType = _selectedImage!.path.toLowerCase().endsWith('.png')
-          ? 'image/png'
-          : 'image/jpeg';
-      await _api.addArtisanProduct(token, {
+      final payload = {
         'name': _name.text.trim(),
-        'description': _description.text.trim(),
         'price': double.parse(_price.text.trim().replaceAll(',', '.')),
         'stock': int.parse(_stock.text.trim()),
-        'imageUrl': 'data:$mimeType;base64,${base64Encode(imageBytes)}',
-        'available': _available,
-        'governorateId': _governorateId,
-        'categoryId': _categoryId,
-      });
+        'imageUrl': imageUrl,
+      };
+      final existingProduct = widget.product;
+      if (existingProduct != null) {
+        await _api.updateArtisanProduct(token, existingProduct.id, payload);
+      } else {
+        await _api.addArtisanProduct(token, {
+          ...payload,
+          'description': _description.text.trim(),
+          'available': _available,
+          'governorateId': _governorateId,
+          'categoryId': _categoryId,
+        });
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {
@@ -95,7 +125,9 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajouter un article')),
+      appBar: AppBar(
+        title: Text(widget.product == null ? 'Ajouter un article' : 'Modifier l’article'),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
@@ -136,8 +168,9 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                                 ? 'Indique le nom de l’article.'
                                 : null,
                           ),
-                          const SizedBox(height: 12),
-                          TextFormField(
+                          if (widget.product == null) ...[
+                            const SizedBox(height: 12),
+                            TextFormField(
                             controller: _description,
                             minLines: 2,
                             maxLines: 4,
@@ -148,7 +181,8 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                                 value == null || value.trim().isEmpty
                                 ? 'Ajoute une courte description.'
                                 : null,
-                          ),
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           Row(
                             children: [
@@ -191,7 +225,7 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          DropdownButtonFormField<int>(
+                          if (widget.product == null) DropdownButtonFormField<int>(
                             initialValue: _categoryId,
                             decoration: const InputDecoration(
                               labelText: 'Catégorie',
@@ -209,7 +243,7 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                             validator: (value) =>
                                 value == null ? 'Choisis une catégorie.' : null,
                           ),
-                          Align(
+                          if (widget.product == null) Align(
                             alignment: Alignment.centerLeft,
                             child: TextButton.icon(
                               onPressed: _saving ? null : _addCategory,
@@ -222,7 +256,7 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          DropdownButtonFormField<int>(
+                          if (widget.product == null) DropdownButtonFormField<int>(
                             initialValue: _governorateId,
                             decoration: const InputDecoration(
                               labelText: 'Gouvernorat d’origine',
@@ -243,11 +277,11 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                           ),
                           const SizedBox(height: 12),
                           _buildImagePicker(),
-                          SwitchListTile(
+                          if (widget.product == null) SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             value: _available,
                             title: const Text(
-                              'Publier et rendre l’article disponible',
+                              'Rendre l’article disponible',
                             ),
                             onChanged: (value) =>
                                 setState(() => _available = value),
@@ -262,8 +296,10 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Icon(Icons.publish_rounded),
-                            label: const Text('Enregistrer l’article'),
+                                : const Icon(Icons.save_outlined),
+                            label: Text(widget.product == null
+                                ? 'Enregistrer l’article'
+                                : 'Enregistrer les modifications'),
                           ),
                         ],
                       ),
@@ -372,6 +408,16 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
               height: 180,
               width: double.infinity,
               fit: BoxFit.cover,
+            ),
+          ),
+        ] else if (widget.product?.thumbnail != null) ...[
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(
+              height: 180,
+              width: double.infinity,
+              child: ProductImage(product: widget.product!),
             ),
           ),
         ],

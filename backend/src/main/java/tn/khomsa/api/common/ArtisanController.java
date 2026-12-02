@@ -8,9 +8,11 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -62,7 +64,7 @@ public class ArtisanController {
                 FROM products p
                 JOIN governorates g ON g.id = p.governorate_id
                 JOIN categories c ON c.id = p.category_id
-                WHERE p.artisan_id = ? ORDER BY p.created_at DESC
+                WHERE p.artisan_id = ? AND p.active = TRUE ORDER BY p.created_at DESC
                 """, (rs, rowNum) -> ProductJdbcMapper.from(rs), artisanId);
     }
 
@@ -105,6 +107,47 @@ public class ArtisanController {
         return product(keyHolder.getKey().longValue());
     }
 
+    @PutMapping("/products/{productId}")
+    @Transactional
+    public ProductResponse updateProduct(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            @PathVariable Long productId,
+            @Valid @RequestBody ArtisanProductUpdateRequest request) {
+        Long artisanId = artisanId(token);
+        int updated = jdbc.update("""
+                UPDATE products
+                SET name = ?, price = ?, image_url = ?, stock = ?,
+                    available = CASE WHEN ? = 0 THEN FALSE ELSE available END
+                WHERE id = ? AND artisan_id = ? AND active = TRUE
+                """, request.name().trim(), request.price(), clean(request.imageUrl()),
+                request.stock(), request.stock(), productId, artisanId);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Article introuvable dans ton atelier");
+        }
+        return product(productId);
+    }
+
+    @DeleteMapping("/products/{productId}")
+    @Transactional
+    public void deleteProduct(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            @PathVariable Long productId) {
+        Long artisanId = artisanId(token);
+        Integer owned = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM products
+                WHERE id = ? AND artisan_id = ? AND active = TRUE
+                """, Integer.class, productId, artisanId);
+        if (owned == null || owned == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Article introuvable dans ton atelier");
+        }
+        jdbc.update("DELETE FROM cart_items WHERE product_id = ?", productId);
+        jdbc.update("DELETE FROM favorites WHERE product_id = ?", productId);
+        jdbc.update("""
+                UPDATE products SET active = FALSE, available = FALSE, stock = 0
+                WHERE id = ? AND artisan_id = ?
+                """, productId, artisanId);
+    }
+
     @GetMapping("/orders")
     public List<ArtisanOrderLineResponse> myOrderLines(
             @RequestHeader(value = "Authorization", required = false) String token) {
@@ -117,8 +160,7 @@ public class ArtisanController {
                 FROM order_items oi
                 JOIN orders o ON o.id = oi.order_id
                 JOIN users u ON u.id = o.user_id
-                JOIN products p ON p.id = oi.product_id
-                WHERE p.artisan_id = ?
+                WHERE oi.artisan_id = ?
                 ORDER BY o.created_at DESC, oi.id
                 """, (rs, rowNum) -> {
             var unitPrice = rs.getBigDecimal("unit_price");
@@ -133,42 +175,43 @@ public class ArtisanController {
         }, artisanId);
     }
 
-    @PatchMapping("/orders/{orderId}/products/{productId}/availability")
+    @PostMapping("/orders/{orderId}/delivery")
     @Transactional
-    public void confirmAvailability(
+    public void startDelivery(
             @RequestHeader(value = "Authorization", required = false) String token,
-            @PathVariable Long orderId,
-            @PathVariable Long productId,
-            @Valid @RequestBody ArtisanAvailabilityRequest request) {
+            @PathVariable Long orderId) {
         Long artisanId = artisanId(token);
-        String availability = request.available() ? "disponible" : "indisponible";
-        int updated = jdbc.update("""
+        Integer ownItems = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM order_items
+                WHERE order_id = ? AND artisan_id = ?
+                """, Integer.class, orderId, artisanId);
+        if (ownItems == null || ownItems == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable dans ton atelier");
+        }
+        int orderIsProcessing = jdbc.update("""
                 UPDATE order_items oi
                 JOIN orders o ON o.id = oi.order_id
-                SET oi.availability_status = ?
-                WHERE oi.order_id = ? AND oi.product_id = ? AND oi.artisan_id = ?
+                SET oi.availability_status = 'disponible'
+                WHERE oi.order_id = ? AND oi.artisan_id = ?
+                  AND oi.availability_status = 'a_verifier'
                   AND o.status = 'en_attente_artisans'
-                """, availability, orderId, productId, artisanId);
-        if (updated == 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cette ligne n’est pas à valider par ton atelier");
+                """, orderId, artisanId);
+        if (orderIsProcessing == 0) {
+            Integer status = jdbc.query("SELECT status FROM orders WHERE id = ?",
+                    rs -> rs.next() ? rs.getString("status") : null, orderId);
+            if (status == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable");
+            }
+            if (!"en_attente_artisans".equals(status)) return;
         }
-        updateOrderStatus(orderId);
-    }
-
-    private void updateOrderStatus(Long orderId) {
         Integer pending = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM order_items
                 WHERE order_id = ? AND availability_status = 'a_verifier'
                 """, Integer.class, orderId);
-        if (pending != 0) return;
-
-        Integer unavailable = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM order_items
-                WHERE order_id = ? AND availability_status = 'indisponible'
-                """, Integer.class, orderId);
-        jdbc.update("UPDATE orders SET status = ? WHERE id = ? AND status = 'en_attente_artisans'",
-                unavailable > 0 ? "article_indisponible" : "en_cours_livraison", orderId);
+        if (pending == 0) {
+            jdbc.update("UPDATE orders SET status = 'en_cours_livraison' WHERE id = ? AND status = 'en_attente_artisans'",
+                    orderId);
+        }
     }
 
     private Long artisanId(String token) {

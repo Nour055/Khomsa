@@ -140,18 +140,6 @@ class _TunisiaGovernorateMapState extends State<TunisiaGovernorateMap> {
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Pince avec deux doigts ou utilise les boutons pour zoomer.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.mutedInk, fontSize: 10),
-              ),
-              const SizedBox(height: 3),
-              const Text(
-                'Données cartographiques : OpenStreetMap · Map Tunisia (ODbL)',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.mutedInk, fontSize: 10),
-              ),
             ],
           ),
         );
