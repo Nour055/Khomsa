@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../models/product.dart';
 import '../providers/khomsa_store_scope.dart';
-import '../widgets/api_state_message.dart';
 import '../widgets/product_grid.dart';
 
 class FavoritesScreen extends StatelessWidget {
@@ -53,10 +52,6 @@ class FavoritesScreen extends StatelessWidget {
                 ProductGrid(
                   products: store.favoriteProducts,
                   onProductTap: onOpenProduct,
-                ),
-                const SizedBox(height: 14),
-                const ApiStateMessage(
-                  message: 'Tes favoris sont enregistrés sur cet appareil.',
                 ),
               ],
             ),

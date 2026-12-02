@@ -343,7 +343,7 @@ class _MyOrdersTab extends StatelessWidget {
                           child: FilledButton.icon(
                             onPressed: () => onStartDelivery(id),
                             icon: const Icon(Icons.local_shipping_outlined),
-                            label: const Text('Confirmer mes articles et lancer la livraison'),
+                            label: const Text('Lancer la livraison'),
                           ),
                         ),
                       ],
