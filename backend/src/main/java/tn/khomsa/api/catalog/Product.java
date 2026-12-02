@@ -37,6 +37,9 @@ public class Product {
     @Column(name = "is_demo", nullable = false)
     private boolean demo;
 
+    @Column(name = "active", nullable = false)
+    private boolean active;
+
     @Column(nullable = false)
     private boolean available;
 
@@ -94,6 +97,10 @@ public class Product {
 
     public boolean isDemo() {
         return demo;
+    }
+
+    public boolean isActive() {
+        return active;
     }
 
     public boolean isAvailable() {

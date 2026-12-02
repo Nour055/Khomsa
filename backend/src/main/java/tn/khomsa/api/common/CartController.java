@@ -26,7 +26,7 @@ public class CartController {
             JOIN products p ON p.id = ci.product_id
             JOIN governorates g ON g.id = p.governorate_id
             JOIN categories c ON c.id = p.category_id
-            WHERE ci.user_id = ? ORDER BY ci.created_at
+            WHERE ci.user_id = ? AND p.active = TRUE ORDER BY ci.created_at
             """;
 
     private final JdbcTemplate jdbc;
@@ -94,7 +94,7 @@ public class CartController {
 
     private void ensurePurchasable(Long productId, int quantity) {
         if (quantity < 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La quantité doit être positive");
-        var rows = jdbc.queryForList("SELECT available, stock FROM products WHERE id = ?", productId);
+        var rows = jdbc.queryForList("SELECT available, stock FROM products WHERE id = ? AND active = TRUE", productId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit introuvable");
         var product = rows.get(0);
         if (!Boolean.TRUE.equals(product.get("available")) || quantity > ((Number) product.get("stock")).intValue()) {
@@ -104,7 +104,7 @@ public class CartController {
 
     private void ensureCartQuantityWithinStock(Long userId, Long productId) {
         var rows = jdbc.queryForList("""
-                SELECT ci.quantity, p.stock FROM cart_items ci JOIN products p ON p.id = ci.product_id
+                SELECT ci.quantity, p.stock FROM cart_items ci JOIN products p ON p.id = ci.product_id AND p.active = TRUE
                 WHERE ci.user_id = ? AND ci.product_id = ?
                 """, userId, productId);
         if (!rows.isEmpty() && ((Number) rows.get(0).get("quantity")).intValue()

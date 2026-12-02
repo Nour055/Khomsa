@@ -24,7 +24,7 @@ public class OrderController {
             SELECT p.*, g.name AS governorate_name, c.name AS category_name, ci.quantity
             FROM cart_items ci JOIN products p ON p.id = ci.product_id
             JOIN governorates g ON g.id = p.governorate_id
-            JOIN categories c ON c.id = p.category_id WHERE ci.user_id = ?
+            JOIN categories c ON c.id = p.category_id WHERE ci.user_id = ? AND p.active = TRUE
             """;
 
     private final JdbcTemplate jdbc;
@@ -57,7 +57,7 @@ public class OrderController {
         for (CartItemResponse line : cart) {
             int changed = jdbc.update("""
                     UPDATE products SET stock = stock - ?
-                    WHERE id = ? AND available = TRUE AND stock >= ?
+                    WHERE id = ? AND active = TRUE AND available = TRUE AND stock >= ?
                     """, line.quantity(), line.product().id(), line.quantity());
             if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Le stock de « " + line.product().name() + " » vient de changer. Actualise ton panier");

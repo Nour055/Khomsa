@@ -30,7 +30,7 @@ public class FavoriteController {
                 FROM favorites f JOIN products p ON p.id = f.product_id
                 JOIN governorates g ON g.id = p.governorate_id
                 JOIN categories c ON c.id = p.category_id
-                WHERE f.user_id = ? ORDER BY f.created_at DESC
+                WHERE f.user_id = ? AND p.active = TRUE ORDER BY f.created_at DESC
                 """, (rs, rowNum) -> ProductJdbcMapper.from(rs), userId);
     }
 
@@ -38,7 +38,7 @@ public class FavoriteController {
     public List<ProductResponse> addFavorite(@RequestHeader(value = "Authorization", required = false) String token,
             @Valid @RequestBody ProductIdRequest request) {
         Long userId = authService.requireRole(token, "VISITEUR").id();
-        Integer exists = jdbc.query("SELECT id FROM products WHERE id = ?", rs -> rs.next() ? rs.getInt(1) : null, request.productId());
+        Integer exists = jdbc.query("SELECT id FROM products WHERE id = ? AND active = TRUE", rs -> rs.next() ? rs.getInt(1) : null, request.productId());
         if (exists == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit introuvable");
         jdbc.update("INSERT IGNORE INTO favorites (user_id, product_id) VALUES (?, ?)", userId, request.productId());
         return getFavorites(token);
