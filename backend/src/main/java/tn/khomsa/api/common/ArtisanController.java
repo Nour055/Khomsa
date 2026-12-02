@@ -197,7 +197,7 @@ public class ArtisanController {
                   AND o.status = 'en_attente_artisans'
                 """, orderId, artisanId);
         if (orderIsProcessing == 0) {
-            Integer status = jdbc.query("SELECT status FROM orders WHERE id = ?",
+            String status = jdbc.query("SELECT status FROM orders WHERE id = ?",
                     rs -> rs.next() ? rs.getString("status") : null, orderId);
             if (status == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable");
