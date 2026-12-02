@@ -18,19 +18,12 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   final _api = ApiService();
-  final _searchController = TextEditingController();
   late Future<List<Governorate>> _governorates;
 
   @override
   void initState() {
     super.initState();
     _loadGovernorates();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
   }
 
   void _loadGovernorates() {
@@ -72,15 +65,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       'Parcours les gouvernorats et découvre les savoir-faire qui leur sont associés.',
                     ),
                     const SizedBox(height: 18),
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        hintText: 'Rechercher un gouvernorat…',
-                        prefixIcon: Icon(Icons.search_rounded),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
                     _buildGovernorates(),
                   ]),
                 ),
@@ -108,32 +92,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        final query = _searchController.text.trim().toLowerCase();
-        final results = snapshot.data!
-            .where((item) => item.name.toLowerCase().contains(query))
-            .toList();
-        if (results.isEmpty) {
-          return Column(
-            children: [
-              TunisiaGovernorateMap(
-                governorates: snapshot.data!,
-                onTap: widget.onGovernorateTap,
-              ),
-              const SizedBox(height: 18),
-              const ApiStateMessage(
-                message: 'Aucun gouvernorat ne correspond à ta recherche.',
-              ),
-            ],
-          );
-        }
+        final governorates = snapshot.data!;
         return Column(
           children: [
             TunisiaGovernorateMap(
-              governorates: snapshot.data!,
+              governorates: governorates,
               onTap: widget.onGovernorateTap,
             ),
             const SizedBox(height: 20),
-            ...results.map(_governorateCard),
+            ...governorates.map(_governorateCard),
           ],
         );
       },

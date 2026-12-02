@@ -33,8 +33,6 @@ class HomeScreen extends StatelessWidget {
                     _buildCover(context),
                     const SizedBox(height: 32),
                     _buildBrandStory(context),
-                    const SizedBox(height: 28),
-                    _buildInvitation(context),
                   ],
                 ),
               ),
@@ -262,36 +260,6 @@ class HomeScreen extends StatelessWidget {
                 foregroundColor: AppColors.ink,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInvitation(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE9E5D8),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.explore_outlined, color: AppColors.olive, size: 28),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Text(
-              'Prêt à commencer votre voyage ?',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          IconButton.filledTonal(
-            tooltip: 'Découvrir',
-            onPressed: onExplore,
-            icon: const Icon(Icons.arrow_forward_rounded),
           ),
         ],
       ),

@@ -32,7 +32,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
         await _api.cancelOrder(token, orderId);
       }
       if (!mounted) return;
-      setState(() => _orders = store.loadOrders());
+      final updatedOrders = store.loadOrders();
+      setState(() {
+        _orders = updatedOrders;
+      });
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
