@@ -174,7 +174,7 @@ class _GovernorateDetailScreenState extends State<GovernorateDetailScreen> {
         final products = snapshot.data!.products;
         if (products.isEmpty) {
           return const ApiStateMessage(
-            message: 'Aucun produit n’est encore associé à cette région.',
+            message: 'Aucun artisan ne propose encore de produit dans cette région.',
           );
         }
         return ProductGrid(
