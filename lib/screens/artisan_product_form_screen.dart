@@ -347,8 +347,7 @@ class _ArtisanProductFormScreenState extends State<ArtisanProductFormScreen> {
           ),
         ],
       ),
-    );
-    controller.dispose();
+    ).whenComplete(controller.dispose);
     if (name == null || !mounted) return;
     try {
       final category = await _api.addArtisanCategory(token, name);
