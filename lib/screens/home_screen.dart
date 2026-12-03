@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../core/constants/app_constants.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/khomsa_store_scope.dart';
 
@@ -25,14 +28,15 @@ class HomeScreen extends StatelessWidget {
           child: CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
                 sliver: SliverList.list(
                   children: [
                     _buildHeader(context, store.articleCount),
-                    const SizedBox(height: 20),
-                    _buildCover(context),
-                    const SizedBox(height: 32),
-                    _buildBrandStory(context),
+                    const SizedBox(height: 22),
+                    _buildHero(context),
+                    const SizedBox(height: 18),
+                    _buildShortcuts(context),
+                    const SizedBox(height: 18),
                   ],
                 ),
               ),
@@ -50,12 +54,12 @@ class HomeScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: Image.asset(
             'logo application.jpeg',
-            width: 60,
-            height: 60,
+            width: 62,
+            height: 62,
             fit: BoxFit.cover,
           ),
         ),
-        const SizedBox(width: 11),
+        const SizedBox(width: 12),
         const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,7 +68,7 @@ class HomeScreen extends StatelessWidget {
                 'KHOMSA',
                 style: TextStyle(
                   color: AppColors.ink,
-                  fontSize: 18,
+                  fontSize: 19,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 2,
                 ),
@@ -89,90 +93,74 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCover(BuildContext context) {
+  Widget _buildHero(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).width < 390 ? 330.0 : 350.0;
     return ClipRRect(
       borderRadius: BorderRadius.circular(30),
       child: SizedBox(
-        height: 430,
+        height: height,
         child: Stack(
           fit: StackFit.expand,
           children: [
+            Image.asset(
+              'assets/images/governorates/tunis.jpeg',
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+            ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF123B4A), Color(0xFF28616A)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  stops: [0, 0.43, 0.72, 1],
+                  colors: [
+                    Color(0xFFF8EFE4),
+                    Color(0xFFF8EFE4),
+                    Color(0xDDF8EFE4),
+                    Color(0x22F8EFE4),
+                  ],
                 ),
               ),
             ),
-            const Positioned.fill(child: CustomPaint(painter: _TilePattern())),
-            Positioned(
-              right: -10,
-              top: 56,
-              child: Icon(
-                Icons.front_hand_rounded,
-                size: 190,
-                color: Colors.white.withValues(alpha: 0.10),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(25, 27, 25, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.18),
+              padding: const EdgeInsets.fromLTRB(20, 18, 18, 20),
+              child: SizedBox(
+                width: MediaQuery.sizeOf(context).width * 0.63,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Image.asset(
+                        'logo application.jpeg',
+                        width: 90,
+                        height: 90,
+                        fit: BoxFit.cover,
                       ),
                     ),
-                    child: const Text(
-                      'TUNISIE · GESTES · MÉMOIRE',
+                    const Spacer(),
+                    Text(
+                      'L’artisanat\ntunisien chez vous',
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            fontSize: 27,
+                            height: 1.06,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                          ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Des créations authentiques de toutes les régions de Tunisie.',
                       style: TextStyle(
-                        color: Color(0xFFF0D5B2),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
+                        color: AppColors.ink,
+                        fontSize: 14,
+                        height: 1.35,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  const Text(
-                    'Un héritage\nqui se touche.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 38,
-                      height: 1.07,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 13),
-                  const Text(
-                    'Des gestes patients, des matières vivantes, des histoires transmises de main en main.',
-                    style: TextStyle(
-                      color: Color(0xFFE8EFEC),
-                      height: 1.45,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton.tonalIcon(
-                    onPressed: onExplore,
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: const Text('Ouvrir le carnet'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFF4E9D8),
-                      foregroundColor: AppColors.ink,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -181,115 +169,257 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBrandStory(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'LA BOUTIQUE KHOMSA',
-            style: TextStyle(
-              color: AppColors.terracotta,
-              fontSize: 10,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.6,
+  Widget _buildShortcuts(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _HomeShortcutCard(
+            title: 'Explorer',
+            subtitle: 'Par région',
+            description: 'Découvrez les produits artisanaux des 24 régions.',
+            onTap: onExplore,
+            decoration: const _TunisiaSilhouette(),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: _HomeShortcutCard(
+            title: 'Boutique',
+            subtitle: 'Tous les produits',
+            description: 'Parcourez nos créations artisanales.',
+            onTap: onShop,
+            decoration: _ShopArtwork(
+              imageUrl:
+                  '${apiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/images/products/nabeul/vaisselle-en-ceramique-coloree.jpeg',
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 92,
-                height: 92,
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE9E5D8),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Image.asset(
-                    'logo application.jpeg',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Un morceau de Tunisie, chez vous.',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    const Text(
-                      'Des créations artisanales choisies pour faire découvrir notre patrimoine et celles et ceux qui le font vivre.',
-                      style: TextStyle(
-                        color: AppColors.mutedInk,
-                        height: 1.4,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HomeShortcutCard extends StatelessWidget {
+  const _HomeShortcutCard({
+    required this.title,
+    required this.subtitle,
+    required this.description,
+    required this.onTap,
+    required this.decoration,
+  });
+
+  final String title;
+  final String subtitle;
+  final String description;
+  final VoidCallback onTap;
+  final Widget decoration;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.paper,
+      borderRadius: BorderRadius.circular(25),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(25),
+        child: Container(
+          height: 218,
+          padding: const EdgeInsets.fromLTRB(15, 17, 13, 14),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(25),
+            border: Border.all(color: AppColors.line),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x120E3542),
+                blurRadius: 14,
+                offset: Offset(0, 5),
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.tonalIcon(
-              onPressed: onShop,
-              icon: const Icon(Icons.storefront_outlined, size: 18),
-              label: const Text('Découvrir la boutique'),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFDCEEF0),
-                foregroundColor: AppColors.ink,
+          child: Stack(
+            children: [
+              Positioned(right: -8, bottom: -8, child: decoration),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: 116,
+                    child: Text(
+                      description,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Material(
+                    color: const Color(0xFF07545B),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onTap,
+                      child: const SizedBox(
+                        width: 42,
+                        height: 42,
+                        child: Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 23,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _TilePattern extends CustomPainter {
-  const _TilePattern();
+class _ShopArtwork extends StatelessWidget {
+  const _ShopArtwork({required this.imageUrl});
+
+  final String imageUrl;
 
   @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 112,
+      height: 128,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Image.network(
+          imageUrl,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          errorBuilder: (context, error, stackTrace) => const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFEDE0CD), Color(0xFFD6E7E8)],
+              ),
+            ),
+            child: Center(
+              child: Icon(
+                Icons.soup_kitchen_outlined,
+                color: AppColors.terracotta,
+                size: 42,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TunisiaSilhouette extends StatelessWidget {
+  const _TunisiaSilhouette();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 93,
+      height: 166,
+      child: CustomPaint(painter: _TunisiaSilhouettePainter()),
+    );
+  }
+}
+
+class _TunisiaSilhouettePainter extends CustomPainter {
+  @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    const gap = 42.0;
-    for (double x = 16; x < size.width + gap; x += gap) {
-      for (double y = 16; y < size.height + gap; y += gap) {
-        final diamond = Path()
-          ..moveTo(x, y - 8)
-          ..lineTo(x + 8, y)
-          ..lineTo(x, y + 8)
-          ..lineTo(x - 8, y)
-          ..close();
-        canvas.drawPath(diamond, paint);
+    final scale = size.width / 100;
+    canvas.save();
+    canvas.scale(scale, size.height / 180);
+
+    final country = Path()
+      ..moveTo(45, 5)
+      ..lineTo(60, 10)
+      ..lineTo(71, 22)
+      ..lineTo(85, 27)
+      ..lineTo(79, 43)
+      ..lineTo(87, 53)
+      ..lineTo(79, 66)
+      ..lineTo(76, 83)
+      ..lineTo(68, 96)
+      ..lineTo(71, 112)
+      ..lineTo(63, 127)
+      ..lineTo(60, 143)
+      ..lineTo(51, 159)
+      ..lineTo(43, 175)
+      ..lineTo(34, 161)
+      ..lineTo(31, 145)
+      ..lineTo(23, 131)
+      ..lineTo(21, 114)
+      ..lineTo(14, 101)
+      ..lineTo(20, 86)
+      ..lineTo(17, 71)
+      ..lineTo(24, 59)
+      ..lineTo(18, 48)
+      ..lineTo(28, 36)
+      ..lineTo(30, 23)
+      ..lineTo(39, 16)
+      ..close();
+
+    canvas.drawPath(country, Paint()..color = const Color(0xFFE9272E));
+
+    final emblemCenter = const Offset(49, 89);
+    canvas.drawCircle(emblemCenter, 17, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      emblemCenter.translate(6, -2),
+      12,
+      Paint()..color = const Color(0xFFE9272E),
+    );
+    final star = Path();
+    for (var i = 0; i < 10; i++) {
+      final angle = -math.pi / 2 + i * math.pi / 5;
+      final radius = i.isEven ? 7.0 : 3.2;
+      final point = Offset(
+        48 + math.cos(angle) * radius,
+        89 + math.sin(angle) * radius,
+      );
+      if (i == 0) {
+        star.moveTo(point.dx, point.dy);
+      } else {
+        star.lineTo(point.dx, point.dy);
       }
     }
+    star.close();
+    canvas.drawPath(star, Paint()..color = Colors.white);
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _TilePattern oldDelegate) => false;
+  bool shouldRepaint(covariant _TunisiaSilhouettePainter oldDelegate) => false;
 }
