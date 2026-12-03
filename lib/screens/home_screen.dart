@@ -171,7 +171,7 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildShortcuts(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: _HomeShortcutCard(
