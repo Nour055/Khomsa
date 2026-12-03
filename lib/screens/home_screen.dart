@@ -218,7 +218,7 @@ class _HomeShortcutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.paper,
+      color: const Color(0xFFFDF0E0),
       borderRadius: BorderRadius.circular(25),
       child: InkWell(
         onTap: onTap,
@@ -326,7 +326,7 @@ class _ShopArtwork extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFEDE0CD), Color(0xFFD6E7E8)],
+                colors: [Color(0xFFFDF0E0), Color(0xFFF1E3D1)],
               ),
             ),
             child: Center(
@@ -394,19 +394,17 @@ class _TunisiaSilhouettePainter extends CustomPainter {
 
     canvas.drawPath(country, Paint()..color = const Color(0xFFE9272E));
 
-    final emblemCenter = const Offset(49, 89);
+    const emblemCenter = Offset(49, 89);
+    const red = Color(0xFFE9272E);
     canvas.drawCircle(emblemCenter, 17, Paint()..color = Colors.white);
-    canvas.drawCircle(
-      emblemCenter.translate(6, -2),
-      12,
-      Paint()..color = const Color(0xFFE9272E),
-    );
+    canvas.drawCircle(const Offset(46, 89), 10, Paint()..color = red);
+    canvas.drawCircle(const Offset(52, 89), 8, Paint()..color = Colors.white);
     final star = Path();
     for (var i = 0; i < 10; i++) {
       final angle = -math.pi / 2 + i * math.pi / 5;
-      final radius = i.isEven ? 7.0 : 3.2;
+      final radius = i.isEven ? 5.0 : 2.3;
       final point = Offset(
-        48 + math.cos(angle) * radius,
+        58 + math.cos(angle) * radius,
         89 + math.sin(angle) * radius,
       );
       if (i == 0) {
@@ -416,7 +414,7 @@ class _TunisiaSilhouettePainter extends CustomPainter {
       }
     }
     star.close();
-    canvas.drawPath(star, Paint()..color = Colors.white);
+    canvas.drawPath(star, Paint()..color = red);
     canvas.restore();
   }
 
