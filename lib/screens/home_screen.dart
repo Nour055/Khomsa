@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../core/constants/app_constants.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/khomsa_store_scope.dart';
 
@@ -183,18 +185,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 14),
-        Expanded(
-          child: _HomeShortcutCard(
-            title: 'Boutique',
-            subtitle: 'Tous les produits',
-            description: 'Parcourez nos créations artisanales.',
-            onTap: onShop,
-            decoration: _ShopArtwork(
-              imageUrl:
-                  '${apiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/images/products/nabeul/vaisselle-en-ceramique-coloree.jpeg',
-            ),
-          ),
-        ),
+        Expanded(child: _ReferenceBoutiqueCard(onTap: onShop)),
       ],
     );
   }
@@ -305,35 +296,57 @@ class _HomeShortcutCard extends StatelessWidget {
   }
 }
 
-class _ShopArtwork extends StatelessWidget {
-  const _ShopArtwork({required this.imageUrl});
+class _ReferenceBoutiqueCard extends StatefulWidget {
+  const _ReferenceBoutiqueCard({required this.onTap});
 
-  final String imageUrl;
+  final VoidCallback onTap;
+
+  @override
+  State<_ReferenceBoutiqueCard> createState() => _ReferenceBoutiqueCardState();
+}
+
+class _ReferenceBoutiqueCardState extends State<_ReferenceBoutiqueCard> {
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
+  ui.Image? _referenceImage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_imageStream != null) return;
+    _imageStream = AssetImage(
+      'assets/images/home/reference_home.jpeg',
+    ).resolve(createLocalImageConfiguration(context));
+    _imageListener = ImageStreamListener((frame, _) {
+      if (mounted) setState(() => _referenceImage = frame.image);
+    });
+    _imageStream!.addListener(_imageListener!);
+  }
+
+  @override
+  void dispose() {
+    final stream = _imageStream;
+    final listener = _imageListener;
+    if (stream != null && listener != null) stream.removeListener(listener);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 112,
-      height: 128,
+      height: 218,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Image.network(
-          imageUrl,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          errorBuilder: (context, error, stackTrace) => const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFDF0E0), Color(0xFFF1E3D1)],
-              ),
-            ),
-            child: Center(
-              child: Icon(
-                Icons.soup_kitchen_outlined,
-                color: AppColors.terracotta,
-                size: 42,
+        borderRadius: BorderRadius.circular(25),
+        child: Semantics(
+          button: true,
+          label: 'Boutique. Tous les produits. Ouvrir la boutique.',
+          child: Material(
+            color: const Color(0xFFFDF0E0),
+            child: InkWell(
+              onTap: widget.onTap,
+              child: CustomPaint(
+                painter: _ReferenceBoutiquePainter(_referenceImage),
+                child: const SizedBox.expand(),
               ),
             ),
           ),
@@ -343,69 +356,150 @@ class _ShopArtwork extends StatelessWidget {
   }
 }
 
-class _TunisiaSilhouette extends StatelessWidget {
+class _ReferenceBoutiquePainter extends CustomPainter {
+  const _ReferenceBoutiquePainter(this.image);
+
+  final ui.Image? image;
+  static const _sourceCard = Rect.fromLTWH(462, 1004, 392, 490);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFFFDF0E0),
+    );
+    final referenceImage = image;
+    if (referenceImage == null) return;
+    canvas.drawImageRect(
+      referenceImage,
+      _sourceCard,
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.high,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReferenceBoutiquePainter oldDelegate) =>
+      oldDelegate.image != image;
+}
+
+class _TunisiaSilhouette extends StatefulWidget {
   const _TunisiaSilhouette();
+
+  @override
+  State<_TunisiaSilhouette> createState() => _TunisiaSilhouetteState();
+}
+
+class _TunisiaSilhouetteState extends State<_TunisiaSilhouette> {
+  late final Future<_CountryOutline> _outline = _loadOutline();
+
+  Future<_CountryOutline> _loadOutline() async {
+    final source = await rootBundle.loadString(
+      'assets/maps/tunisia-governorates-medium.geojson',
+    );
+    final geoJson = jsonDecode(source) as Map<String, dynamic>;
+    final polygons = <List<Offset>>[];
+    for (final rawFeature in geoJson['features'] as List<dynamic>) {
+      final feature = Map<String, dynamic>.from(rawFeature as Map);
+      final geometry = Map<String, dynamic>.from(feature['geometry'] as Map);
+      final coordinates = geometry['coordinates'] as List<dynamic>;
+      final regionPolygons = geometry['type'] == 'Polygon'
+          ? [coordinates]
+          : coordinates;
+      for (final rawPolygon in regionPolygons) {
+        final rings = rawPolygon as List<dynamic>;
+        if (rings.isEmpty) continue;
+        final exterior = rings.first as List<dynamic>;
+        polygons.add(
+          exterior.map((rawPoint) {
+            final point = rawPoint as List<dynamic>;
+            return Offset(
+              (point[0] as num).toDouble(),
+              (point[1] as num).toDouble(),
+            );
+          }).toList(),
+        );
+      }
+    }
+    final points = polygons.expand((polygon) => polygon);
+    final allPoints = points.toList();
+    return _CountryOutline(
+      polygons: polygons,
+      minLongitude: allPoints.map((point) => point.dx).reduce(math.min),
+      maxLongitude: allPoints.map((point) => point.dx).reduce(math.max),
+      minLatitude: allPoints.map((point) => point.dy).reduce(math.min),
+      maxLatitude: allPoints.map((point) => point.dy).reduce(math.max),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: 93,
       height: 166,
-      child: CustomPaint(painter: _TunisiaSilhouettePainter()),
+      child: FutureBuilder<_CountryOutline>(
+        future: _outline,
+        builder: (context, snapshot) {
+          final outline = snapshot.data;
+          if (outline == null) return const SizedBox.expand();
+          return CustomPaint(painter: _TunisiaFlagPainter(outline));
+        },
+      ),
     );
   }
 }
 
-class _TunisiaSilhouettePainter extends CustomPainter {
+class _CountryOutline {
+  const _CountryOutline({
+    required this.polygons,
+    required this.minLongitude,
+    required this.maxLongitude,
+    required this.minLatitude,
+    required this.maxLatitude,
+  });
+
+  final List<List<Offset>> polygons;
+  final double minLongitude;
+  final double maxLongitude;
+  final double minLatitude;
+  final double maxLatitude;
+}
+
+class _TunisiaFlagPainter extends CustomPainter {
+  const _TunisiaFlagPainter(this.outline);
+
+  final _CountryOutline outline;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = size.width / 100;
-    canvas.save();
-    canvas.scale(scale, size.height / 180);
-
-    final country = Path()
-      ..moveTo(45, 5)
-      ..lineTo(60, 10)
-      ..lineTo(71, 22)
-      ..lineTo(85, 27)
-      ..lineTo(79, 43)
-      ..lineTo(87, 53)
-      ..lineTo(79, 66)
-      ..lineTo(76, 83)
-      ..lineTo(68, 96)
-      ..lineTo(71, 112)
-      ..lineTo(63, 127)
-      ..lineTo(60, 143)
-      ..lineTo(51, 159)
-      ..lineTo(43, 175)
-      ..lineTo(34, 161)
-      ..lineTo(31, 145)
-      ..lineTo(23, 131)
-      ..lineTo(21, 114)
-      ..lineTo(14, 101)
-      ..lineTo(20, 86)
-      ..lineTo(17, 71)
-      ..lineTo(24, 59)
-      ..lineTo(18, 48)
-      ..lineTo(28, 36)
-      ..lineTo(30, 23)
-      ..lineTo(39, 16)
-      ..close();
-
-    canvas.drawPath(country, Paint()..color = const Color(0xFFE9272E));
-
-    const emblemCenter = Offset(49, 89);
+    final country = Path()..fillType = PathFillType.nonZero;
+    for (final polygon in outline.polygons) {
+      final points = polygon.map((point) => _project(point, size)).toList();
+      country.addPolygon(points, true);
+    }
     const red = Color(0xFFE9272E);
-    canvas.drawCircle(emblemCenter, 17, Paint()..color = Colors.white);
-    canvas.drawCircle(const Offset(46, 89), 10, Paint()..color = red);
-    canvas.drawCircle(const Offset(52, 89), 8, Paint()..color = Colors.white);
+    canvas.drawPath(country, Paint()..color = red);
+
+    final emblemCenter = _project(const Offset(9.5, 34.1), size);
+    final radius = math.min(size.width * 0.145, size.height * 0.078);
+    canvas.drawCircle(emblemCenter, radius, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      emblemCenter.translate(-radius * 0.16, 0),
+      radius * 0.66,
+      Paint()..color = red,
+    );
+    canvas.drawCircle(
+      emblemCenter.translate(radius * 0.22, -radius * 0.05),
+      radius * 0.56,
+      Paint()..color = Colors.white,
+    );
     final star = Path();
     for (var i = 0; i < 10; i++) {
       final angle = -math.pi / 2 + i * math.pi / 5;
-      final radius = i.isEven ? 5.0 : 2.3;
+      final starRadius = i.isEven ? radius * 0.31 : radius * 0.15;
       final point = Offset(
-        58 + math.cos(angle) * radius,
-        89 + math.sin(angle) * radius,
+        emblemCenter.dx + radius * 0.48 + math.cos(angle) * starRadius,
+        emblemCenter.dy + math.sin(angle) * starRadius,
       );
       if (i == 0) {
         star.moveTo(point.dx, point.dy);
@@ -415,9 +509,28 @@ class _TunisiaSilhouettePainter extends CustomPainter {
     }
     star.close();
     canvas.drawPath(star, Paint()..color = red);
-    canvas.restore();
+  }
+
+  Offset _project(Offset coordinate, Size size) {
+    const latitudeScale = 0.83;
+    final xRange =
+        (outline.maxLongitude - outline.minLongitude) * latitudeScale;
+    final yRange = outline.maxLatitude - outline.minLatitude;
+    final scale = math.min(
+      (size.width - 12) / xRange,
+      (size.height - 12) / yRange,
+    );
+    final mapWidth = xRange * scale;
+    final mapHeight = yRange * scale;
+    final left = (size.width - mapWidth) / 2;
+    final top = (size.height - mapHeight) / 2;
+    return Offset(
+      left + (coordinate.dx - outline.minLongitude) * latitudeScale * scale,
+      top + (outline.maxLatitude - coordinate.dy) * scale,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _TunisiaSilhouettePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TunisiaFlagPainter oldDelegate) =>
+      oldDelegate.outline != outline;
 }
